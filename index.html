@@ -1694,9 +1694,8 @@
                                 <div class="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs">
                                     <span class="text-[11px] text-slate-400 mr-1.5">Model</span>
                                     <select x-model="chatModel" class="bg-transparent font-medium text-slate-800 dark:text-slate-200 text-xs focus:outline-none cursor-pointer">
-                                        <option value="gemini-3.5-flash" class="dark:bg-slate-800">Gemini 3.5 Flash</option>
+                                        <option value="gemini-4-hydrogen" class="dark:bg-slate-800">Gemini 4 Flash</option>
                                         <option value="gemini-3.1-flash-lite" class="dark:bg-slate-800">Gemini 3.1 Flash-Lite</option>
-                                        <option value="gemini-3.1-pro-preview" class="dark:bg-slate-800">Gemini 3.1 Pro</option>
                                     </select>
                                 </div>
 
@@ -1740,8 +1739,16 @@
                                     <div class="max-w-[88%] sm:max-w-[78%] rounded-xl p-3.5 text-xs leading-relaxed"
                                          :class="msg.role === 'user' 
                                             ? 'bg-slate-900 dark:bg-indigo-600 text-white' 
-                                            : 'bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700'">
+                                            : (msg.isError 
+                                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/80' 
+                                                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700')">
                                         <div class="space-y-1" x-html="formatMarkdown(msg.content)"></div>
+                                        <div x-show="msg.isError && msg.retryPrompt" class="mt-2.5 pt-2 border-t border-rose-200/70 dark:border-rose-800/60">
+                                            <button @click="retryChatMessage(idx)" :disabled="isAiThinking"
+                                                    class="px-2.5 py-1 text-[11px] font-medium bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 rounded-md hover:bg-rose-100/70 dark:hover:bg-rose-900/40 transition-colors disabled:opacity-50">
+                                                Coba Lagi
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </template>
@@ -3201,13 +3208,14 @@
             chatMessages: [
                 {
                     role: 'model',
+                    isGreeting: true,
                     content: 'Halo! Saya **Asisten Keuangan Cerdas GamMenkeu** didukung model Gemini. Saya siap menganalisis arus kas Anda, mengevaluasi rasio anggaran 50/30/20, memberikan tips penghematan, atau strategi alokasi portofolio. Ada yang bisa saya bantu hari ini?',
                     timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
                 }
             ],
             chatInput: '',
             isAiThinking: false,
-            chatModel: 'gemini-3.5-flash',
+            chatModel: 'gemini-4-hydrogen',
             chatRole: 'general',
             includeFinancialContext: true,
 
@@ -4820,11 +4828,29 @@
                 this.chatMessages = [
                     {
                         role: 'model',
+                        isGreeting: true,
                         content: 'Halo! Percakapan telah direset. Saya siap membantu analisis arus kas, evaluasi anggaran 50/30/20, tips penghematan, atau rekomendasi alokasi dana Anda. Ada yang ingin Anda diskusikan?',
                         timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
                     }
                 ];
                 this.chatInput = '';
+            },
+
+            async retryChatMessage(errorIndex) {
+                if (this.isAiThinking) return;
+                const errMsg = this.chatMessages[errorIndex];
+                if (!errMsg || !errMsg.retryPrompt) return;
+                const promptToRetry = errMsg.retryPrompt;
+                // Remove failed error bubble and the immediately preceding duplicate user prompt if present
+                this.chatMessages.splice(errorIndex, 1);
+                if (
+                    errorIndex > 0 &&
+                    this.chatMessages[errorIndex - 1]?.role === 'user' &&
+                    this.chatMessages[errorIndex - 1]?.content === promptToRetry
+                ) {
+                    this.chatMessages.splice(errorIndex - 1, 1);
+                }
+                await this.sendChatMessage(promptToRetry);
             },
 
             async sendChatMessage(customPrompt) {
@@ -4882,37 +4908,49 @@
                         rolePrompt = 'Berikan perspektif penasihat keuangan menyeluruh yang realistis, bijak, dan mudah dieksekusi.';
                     }
 
-                    const apiMessages = this.chatMessages.map(m => ({
-                        role: m.role === 'model' ? 'model' : 'user',
-                        content: m.content
-                    }));
+                    // Exclude initial greeting and previous error bubbles so Gemini receives valid alternating user/model turns
+                    const apiMessages = this.chatMessages
+                        .filter(m => !m.isGreeting && !m.isError && m.content && String(m.content).trim())
+                        .map(m => ({
+                            role: m.role === 'model' ? 'model' : 'user',
+                            content: String(m.content).trim()
+                        }));
 
                     const res = await fetch('/api/chat', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             messages: apiMessages,
-                            model: this.chatModel || 'gemini-3.5-flash',
+                            model: this.chatModel || 'gemini-4-hydrogen',
                             systemInstruction: `Anda adalah Konsultan Penasihat Keuangan GamMenkeu yang cerdas, santun, dan profesional. Analisis data finansial pengguna secara akurat dan berikan masukan terstruktur dalam Bahasa Indonesia yang lugas dan mudah dipahami. ${rolePrompt}`,
                             financialContext: financialContextStr
                         })
                     });
 
-                    const data = await res.json();
+                    const rawText = await res.text();
+                    let data = {};
+                    try {
+                        data = rawText ? JSON.parse(rawText) : {};
+                    } catch (_) {
+                        throw new Error(`Respons server tidak valid (HTTP ${res.status}). Pastikan server backend berjalan dengan baik.`);
+                    }
+
                     if (!res.ok) {
-                        throw new Error(data.error || 'Terjadi kesalahan sistem.');
+                        throw new Error(data.error || `Permintaan gagal dengan status HTTP ${res.status}.`);
                     }
 
                     this.chatMessages.push({
                         role: 'model',
-                        content: data.reply || 'Maaf, saya tidak dapat merespon saat ini.',
+                        content: data.reply || 'Maaf, saya tidak dapat merespons saat ini.',
                         timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
                     });
                 } catch (err) {
                     console.error('Chat error:', err);
                     this.chatMessages.push({
                         role: 'model',
-                        content: `⚠️ Maaf, terjadi kendala saat menghubungi asisten AI: ${err.message || 'Koneksi terganggu'}. Silakan coba beberapa saat lagi.`,
+                        isError: true,
+                        retryPrompt: prompt,
+                        content: `**Gagal menghubungi Konsultan AI:** ${err.message || 'Koneksi terganggu. Silakan coba lagi.'}`,
                         timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
                     });
                 } finally {

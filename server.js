@@ -11,196 +11,309 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
-// Enable JSON body parsing
-app.use(express.json());
+// Enable JSON body parsing with generous limit for multi-turn chat + financial context
+app.use(express.json({ limit: '2mb' }));
 
-// Helper to get GoogleGenAI client with fresh API key and User-Agent
+// Supported active Gemini models (non-paid-only text models for universal compatibility)
+const SUPPORTED_MODELS = new Set([
+  'gemini-4-hydrogen',
+  'gemini-3.1-flash-lite',
+]);
+
+const DEFAULT_MODEL = 'gemini-4-hydrogen';
+
+function resolveModel(requestedModel) {
+  if (typeof requestedModel === 'string' && SUPPORTED_MODELS.has(requestedModel.trim())) {
+    return requestedModel.trim();
+  }
+  return DEFAULT_MODEL;
+}
+
+function cleanEnvValue(val) {
+  if (!val || typeof val !== 'string') return '';
+  let cleaned = val.trim();
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+  return cleaned;
+}
+
+// Helper to get fresh API key from server environment
 function getApiKey() {
-  const envKey = process.env.GEMINI_API_KEY;
+  const envKey = cleanEnvValue(process.env.GEMINI_API_KEY);
   if (envKey && envKey !== 'MY_GEMINI_API_KEY') {
     return envKey;
   }
   try {
-    if (fs.existsSync('.env')) {
-      const content = fs.readFileSync('.env', 'utf8');
-      const match = content.match(/GEMINI_API_KEY=([^\s\r\n]+)/);
-      if (match && match[1] && match[1] !== 'MY_GEMINI_API_KEY') {
-        return match[1];
+    const envPath = path.join(__dirname, '.env');
+    if (fs.existsSync(envPath)) {
+      const content = fs.readFileSync(envPath, 'utf8');
+      const line = content
+        .split(/\r?\n/)
+        .find((l) => /^\s*GEMINI_API_KEY\s*=/.test(l));
+      if (line) {
+        const raw = line.slice(line.indexOf('=') + 1);
+        const fileKey = cleanEnvValue(raw);
+        if (fileKey && fileKey !== 'MY_GEMINI_API_KEY') {
+          return fileKey;
+        }
       }
     }
-  } catch(e) {}
-  return envKey;
+  } catch (e) {
+    console.warn('Unable to read .env file:', e.message);
+  }
+  return '';
 }
 
 function getGenAI() {
   const apiKey = getApiKey();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
+  if (!apiKey) return null;
   return new GoogleGenAI({
-    apiKey: apiKey,
+    apiKey,
     httpOptions: {
       headers: {
         'User-Agent': 'aistudio-build',
-      }
-    }
+      },
+    },
   });
 }
 
-// Fallback Financial Advisory Intelligence
-function generateFallbackFinancialAdvice(lastUserMessage, financialContext) {
-  const msg = (lastUserMessage || '').toLowerCase();
-  
-  if (msg.includes('pangkas') || msg.includes('tips') || msg.includes('hemat') || msg.includes('kurangi') || msg.includes('pengeluaran')) {
-    return `Berikut 3 tips praktis memangkas pengeluaran tanpa mengurangi kualitas hidup:\n\n` +
-      `1. **Audit Langganan Digital & Utilitas (Audit Subscription)**:\n` +
-      `   Cek tagihan streaming, keanggotaan gym, atau paket data yang jarang digunakan. Mengubah ke paket keluarga (family plan) atau beralih ke provider yang lebih hemat bisa memangkas 15–30% tagihan rutin tanpa kehilangan hiburan.\n\n` +
-      `2. **Terapkan Aturan 48 Jam untuk Keinginan (Delayed Gratification)**:\n` +
-      `   Saat ingin belanja barang non-esensial (pakaian, gadget, nongkrong impulsif), tunda pembelian selama 48 jam. Jika setelah 2 hari Anda masih merasa membutuhkannya, barulah beli. Kebanyakan dorongan belanja impulsif akan mereda dengan sendirinya.\n\n` +
-      `3. **Ganti Kebiasaan Tanpa Mengorbankan Suasana (Smart Substitution)**:\n` +
-      `   Alih-alih nongkrong setiap hari di cafe mahal, jadwalkan seduh kopi berkualitas sendiri di hari kerja, lalu simpan nongkrong di cafe sebagai reward akhir pekan bersama teman atau pasangan (ngedate). Anda tetap menikmati gaya hidup tanpa menguras dompet.`;
+// Normalize multi-turn messages so Gemini always receives valid alternating user/model turns starting with user
+function buildGeminiContents(messages) {
+  const normalized = [];
+
+  for (const m of messages) {
+    if (!m || m.isError || m.isGreeting) continue;
+    const text = typeof m.content === 'string' ? m.content.trim() : '';
+    if (!text) continue;
+
+    const role = m.role === 'assistant' || m.role === 'model' ? 'model' : 'user';
+
+    // Gemini multi-turn history must start with a 'user' turn
+    if (normalized.length === 0 && role !== 'user') {
+      continue;
+    }
+
+    // Merge consecutive messages with the same role
+    if (normalized.length > 0 && normalized[normalized.length - 1].role === role) {
+      normalized[normalized.length - 1].parts[0].text += `\n\n${text}`;
+    } else {
+      normalized.push({
+        role,
+        parts: [{ text }],
+      });
+    }
   }
 
-  if (msg.includes('50/30/20') || msg.includes('anggaran') || msg.includes('alokasi') || msg.includes('rasio')) {
-    return `Evaluasi aturan alokasi anggaran 50/30/20 untuk stabilitas keuangan Anda:\n\n` +
-      `• **50% Kebutuhan Pokok (Needs)**: Makanan, tempat tinggal, transportasi harian, dan tagihan listrik/air.\n` +
-      `• **30% Keinginan (Wants)**: Nongkrong bareng teman, ngedate bersama pasangan, hobi, dan liburan.\n` +
-      `• **20% Tabungan & Investasi (Savings/Debt)**: Dana darurat 3-6 bulan pengeluaran, reksadana, dan pembayaran utang produktif.\n\n` +
-      `*Tips*: Jika pos Keinginan (nongkrong/ngedate) Anda melebihi 30%, gunakan fitur Ambang Batas Anggaran di GamMenkeu untuk menetapkan limit per kategori secara mandiri.`;
-  }
-
-  if (msg.includes('investasi') || msg.includes('portofolio') || msg.includes('saham') || msg.includes('reksadana')) {
-    return `Panduan diversifikasi portofolio investasi berdasarkan profil risiko:\n\n` +
-      `1. **Konservatif**: 70% Pasar Uang / Deposito, 25% Surat Berharga Negara (SBN/Sukuk), 5% Emas.\n` +
-      `2. **Moderat**: 40% Obligasi/Pendapatan Tetap, 30% Reksadana Saham / Indeks, 20% Pasar Uang, 10% Emas.\n` +
-      `3. **Agresif**: 60% Saham / Equity Fund, 20% Obligasi, 10% Aset Kripto/P2P, 10% Dana Kas.\n\n` +
-      `Pastikan dana darurat Anda telah terisi minimal 3 bulan sebelum memperbesar alokasi pada aset berisiko tinggi.`;
-  }
-
-  return `Halo! Sebagai Asisten Finansial GamMenkeu, saya siap membantu mengoptimalkan keuangan Anda.\n\n` +
-    `Anda dapat bertanya seputar:\n` +
-    `• Analisis arus kas dan pos pengeluaran terbesar bulan ini.\n` +
-    `• Evaluasi penerapan rumus alokasi 50/30/20.\n` +
-    `• Rekomendasi pengelolaan pos nongkrong, ngedate, dan belanja pribadi.\n` +
-    `• Strategi diversifikasi portofolio dan pembentukan dana darurat.`;
+  return normalized;
 }
+
+function parseGeminiError(err) {
+  const rawMessage = err?.message || 'Terjadi kendala saat menghubungi layanan Gemini AI.';
+  let status = Number(err?.status || err?.code) || 500;
+  let reason = '';
+  let apiStatus = '';
+  let detailMessage = rawMessage;
+
+  try {
+    const jsonMatch = rawMessage.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      const errObj = parsed.error || parsed;
+      if (errObj.code) status = Number(errObj.code) || status;
+      if (errObj.status) apiStatus = String(errObj.status);
+      if (errObj.message) detailMessage = String(errObj.message);
+      if (Array.isArray(errObj.details)) {
+        for (const d of errObj.details) {
+          if (d?.reason) reason = String(d.reason);
+        }
+      }
+    }
+  } catch (_) {}
+
+  const combined = `${reason} ${apiStatus} ${detailMessage}`.toUpperCase();
+
+  if (
+    combined.includes('API_KEY_INVALID') ||
+    combined.includes('API KEY NOT VALID') ||
+    combined.includes('PERMISSION_DENIED') ||
+    status === 403
+  ) {
+    return {
+      httpStatus: status === 403 ? 403 : 401,
+      code: 'API_KEY_INVALID',
+      retryable: false,
+      message:
+        'API key Gemini tidak valid atau tidak memiliki izin akses. Silakan periksa atau pilih API key yang valid di panel Settings > Secrets.',
+    };
+  }
+
+  if (combined.includes('RESOURCE_EXHAUSTED') || status === 429) {
+    return {
+      httpStatus: 429,
+      code: 'RESOURCE_EXHAUSTED',
+      retryable: true,
+      message:
+        'Batas kuota atau laju permintaan Gemini API sementara terlampaui (429). Silakan tunggu sebentar lalu coba lagi, atau gunakan API key dengan billing aktif di panel Settings > Secrets.',
+    };
+  }
+
+  if (combined.includes('NOT_FOUND') || status === 404) {
+    return {
+      httpStatus: 404,
+      code: 'MODEL_NOT_FOUND',
+      retryable: false,
+      message: 'Model Gemini yang dipilih tidak tersedia saat ini. Silakan coba model lain.',
+    };
+  }
+
+  if (
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    combined.includes('UNAVAILABLE') ||
+    combined.includes('OVERLOADED') ||
+    combined.includes('FETCH FAILED') ||
+    combined.includes('ECONNRESET') ||
+    combined.includes('ETIMEDOUT')
+  ) {
+    return {
+      httpStatus: 503,
+      code: 'SERVICE_UNAVAILABLE',
+      retryable: true,
+      message:
+        'Layanan Gemini AI sedang sibuk atau mengalami gangguan jaringan sementara. Silakan coba beberapa saat lagi.',
+    };
+  }
+
+  return {
+    httpStatus: status >= 400 && status < 600 ? status : 500,
+    code: 'GEMINI_ERROR',
+    retryable: false,
+    message: detailMessage,
+  };
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function generateWithRetry(ai, modelName, contents, systemInstruction) {
+  const maxAttempts = 2;
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents,
+        config: {
+          systemInstruction,
+        },
+      });
+
+      const text = response?.text;
+      if (text && text.trim()) {
+        return text;
+      }
+      throw new Error('Model mengembalikan respons kosong.');
+    } catch (err) {
+      lastError = err;
+      const parsed = parseGeminiError(err);
+      if (!parsed.retryable || attempt === maxAttempts) {
+        throw err;
+      }
+      const backoffMs = 600 * Math.pow(2, attempt - 1);
+      await sleep(backoffMs);
+    }
+  }
+
+  throw lastError;
+}
+
+// Health check endpoint
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true });
+});
 
 // Gemini Multi-Turn Chat Endpoint
 app.post('/api/chat', async (req, res) => {
   const { messages, model, systemInstruction, financialContext } = req.body || {};
-  let selectedModel = 'gemini-3.1-flash-lite';
 
-  try {
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ error: 'Messages array is required.' });
-    }
-
-    // Model normalization according to @google/genai guidelines
-    if (model === 'gemini-3.8-flash') {
-      selectedModel = 'gemini-3.8-flash';
-    } else if (model === 'gemini-2.5-pro' || model === 'gemini-3.1-pro-preview') {
-      selectedModel = 'gemini-2.5-pro';
-    } else {
-      selectedModel = 'gemini-3.1-flash-lite';
-    }
-
-    // Build system instruction
-    const baseSystemInstruction = systemInstruction || 
-      'Anda adalah Asisten Penasihat Keuangan Cerdas GamMenkeu (AI Financial Advisor). Anda membantu pengguna merencanakan arus kas, menganalisis pengeluaran berdasarkan aturan 50/30/20, memberikan rekomendasi investasi, penghematan, serta tips finansial praktis. Jawab dengan ramah, profesional, ringkas, dan jelas dalam Bahasa Indonesia.';
-
-    const fullSystemInstruction = financialContext 
-      ? `${baseSystemInstruction}\n\n[KONTEKS FINANSIAL SAAT INI]:\n${financialContext}`
-      : baseSystemInstruction;
-
-    const ai = getGenAI();
-    if (!ai) {
-      const lastUserMessage = messages.slice().reverse().find(m => m.role === 'user')?.content || '';
-      const fallbackAdvice = generateFallbackFinancialAdvice(lastUserMessage, financialContext);
-      return res.json({
-        reply: fallbackAdvice,
-        model: 'GamMenkeu Advisor AI',
-        isFallback: true
-      });
-    }
-
-    // Convert messages to GenAI contents format
-    const contents = messages.map(m => ({
-      role: m.role === 'assistant' || m.role === 'model' ? 'model' : 'user',
-      parts: [{ text: m.content }]
-    }));
-
-    // Candidate models order: primary requested, then robust fallback
-    const candidateModels = [selectedModel];
-    if (selectedModel !== 'gemini-3.1-flash-lite') candidateModels.push('gemini-3.1-flash-lite');
-    if (selectedModel !== 'gemini-3.8-flash') candidateModels.push('gemini-3.8-flash');
-
-    let reply = null;
-    let successfulModel = selectedModel;
-    let lastError = null;
-
-    for (const mod of candidateModels) {
-      try {
-        const response = await ai.models.generateContent({
-          model: mod,
-          contents: contents,
-          config: {
-            systemInstruction: fullSystemInstruction,
-          }
-        });
-        if (response && response.text) {
-          reply = response.text;
-          successfulModel = mod;
-          break;
-        }
-      } catch (modErr) {
-        lastError = modErr;
-        console.warn(`Model ${mod} failed with: ${modErr.message}. Trying next candidate if available.`);
-      }
-    }
-
-    if (reply) {
-      return res.json({ reply, model: successfulModel });
-    }
-
-    // If all online models hit temporary demand spikes, serve intelligent financial advisor advice
-    const lastUserMessage = messages.slice().reverse().find(m => m.role === 'user')?.content || '';
-    const fallbackAdvice = generateFallbackFinancialAdvice(lastUserMessage, financialContext);
-    if (fallbackAdvice) {
-      return res.json({ reply: fallbackAdvice, model: 'GamMenkeu Advisor AI', isFallback: true });
-    }
-
-    throw lastError || new Error('Tidak dapat terhubung ke model AI saat ini.');
-  } catch (error) {
-    console.error('Gemini API Error:', error);
-    try {
-      const lastUserMessage = (messages && Array.isArray(messages)) 
-        ? (messages.slice().reverse().find(m => m.role === 'user')?.content || '')
-        : '';
-      const fallbackAdvice = generateFallbackFinancialAdvice(lastUserMessage, financialContext);
-      if (fallbackAdvice) {
-        return res.json({ reply: fallbackAdvice, model: 'GamMenkeu Advisor AI', isFallback: true });
-      }
-    } catch(fallbackErr) {
-      console.error('Fallback generation error:', fallbackErr);
-    }
-
-    let errMsg = error.message || 'Terjadi kendala teknis saat menghubungi Gemini API.';
-    try {
-      const parsed = JSON.parse(errMsg);
-      if (parsed && parsed.error && parsed.error.message) {
-        errMsg = parsed.error.message;
-      }
-    } catch(e) {}
-
-    return res.status(500).json({ 
-      error: errMsg 
+  if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    return res.status(400).json({
+      error: 'Daftar pesan percakapan tidak boleh kosong.',
+      code: 'INVALID_REQUEST',
     });
   }
+
+  const contents = buildGeminiContents(messages);
+  if (contents.length === 0) {
+    return res.status(400).json({
+      error: 'Tidak ada pesan pengguna yang valid untuk diproses.',
+      code: 'INVALID_REQUEST',
+    });
+  }
+
+  const ai = getGenAI();
+  if (!ai) {
+    return res.status(500).json({
+      error:
+        'GEMINI_API_KEY belum terkonfigurasi di server. Silakan tambahkan atau pilih API key di panel Settings > Secrets.',
+      code: 'API_KEY_MISSING',
+    });
+  }
+
+  const primaryModel = resolveModel(model);
+  const alternateModel =
+    primaryModel === 'gemini-4-hydrogen' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen';
+
+  const baseSystemInstruction =
+    systemInstruction ||
+    'Anda adalah Asisten Penasihat Keuangan GamMenkeu. Bantu pengguna merencanakan arus kas, menganalisis pengeluaran berdasarkan aturan 50/30/20, serta memberikan rekomendasi investasi dan penghematan secara profesional, ringkas, terstruktur, dan jelas dalam Bahasa Indonesia.';
+
+  const fullSystemInstruction = financialContext
+    ? `${baseSystemInstruction}\n\n[KONTEKS FINANSIAL SAAT INI]:\n${financialContext}`
+    : baseSystemInstruction;
+
+  const candidateModels = [primaryModel, alternateModel];
+  let lastError = null;
+
+  for (const mod of candidateModels) {
+    try {
+      const reply = await generateWithRetry(ai, mod, contents, fullSystemInstruction);
+      return res.json({ reply, model: mod });
+    } catch (err) {
+      lastError = err;
+      const parsed = parseGeminiError(err);
+      console.error(`Gemini API error on model ${mod}:`, parsed.code, err?.message || err);
+
+      // Don't bother trying alternate model if API key itself is invalid or unauthorized
+      if (parsed.code === 'API_KEY_INVALID') {
+        return res.status(parsed.httpStatus).json({
+          error: parsed.message,
+          code: parsed.code,
+        });
+      }
+    }
+  }
+
+  const finalError = parseGeminiError(lastError);
+  return res.status(finalError.httpStatus).json({
+    error: finalError.message,
+    code: finalError.code,
+  });
 });
 
 // Serve static files from current directory
 app.use(express.static(__dirname));
 
 // Send index.html for any remaining route
-app.get('*', (req, res) => {
+app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 

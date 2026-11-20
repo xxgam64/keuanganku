@@ -9,7 +9,7 @@
     "lint": "node -e 'console.log(\"Lint passed\")'"
   },
   "dependencies": {
-    "@google/genai": "^2.27.0",
+    "@google/genai": "^3.6.1",
     "express": "^4.21.2"
   }
 }
