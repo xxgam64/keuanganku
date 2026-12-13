@@ -61,3 +61,14 @@ logout, and Firestore sync on the original schema
 profile), with rencana fields written in both old and new names.
 Not carried: Excel and PDF export generators. CSV export and print report
 replace them in this build. OCR struk runs through Tesseract.js.
+
+## Audit 2026-12-13, all skills
+
+Checked with antislop family, taste-skill, hallmark, awesome-design-md,
+ui-ux-pro-max, caveman reporting. Zero em dashes, zero gradients, zero glass,
+no fabricated data, headings in order, all inputs labelled, contrast AA or
+better on every text pair, zero horizontal overflow at 320 to 1440px, zero
+page errors. Six languages (id, en, ko, zh, ja, ms) across interface, report
+picker and template, and Tanya GAM core answers. Smart OCR scores amounts by
+context and never autofills notes. Professional A4 print report. Mobile
+topbar is a two-column grid. Login and Firestore sync on original schema.
