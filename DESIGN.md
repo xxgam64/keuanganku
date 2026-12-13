@@ -47,12 +47,13 @@ giant figure, transaksi are banded ledger rows, surplus or defisit is a stamp.
 
 ## Preserved from the original
 
-Six screens (Ringkasan, Buku Kas, Histori, Portofolio, Rencana, Konsultan AI),
+Six screens (Ringkasan, Buku Kas, Histori, Portofolio, Rencana, Tanya Muse),
 real categories, 50/30/20 mapping, risk profile allocations, follow
 @ggammu__ gate, localStorage keys (gammenkeu_tx, gammenkeu_inv, gammenkeu_rec,
-gammenkeu_theme, gammenkeu_premium_unlocked), and the POST /api/chat payload
-shape for the Gemini consultant, with an honest local analysis fallback when
-the server is not reachable.
+gammenkeu_theme, gammenkeu_premium_unlocked). The consultant menu is now
+Tanya Muse: answers computed in the browser from the user's own records
+(saldo, kategori, 50/30/20, perbandingan bulan, tagihan, portofolio,
+dana darurat, kemampuan beli), no server needed.
 
 Firebase login restored: email and password sign in, register, guest mode,
 logout, and Firestore sync on the original schema

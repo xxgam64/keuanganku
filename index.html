@@ -410,7 +410,7 @@ const state={
   risk:localStorage.getItem("gammenkeu_risk_profile")||"moderat",
   filterJenis:"semua",filterKategori:"semua",search:"",
   formJenis:"pengeluaran",editInvId:null,
-  chat:[{role:"model",content:"Halo, saya konsultan keuangan GamMenkeu. Saya dapat menganalisis arus kas, evaluasi 50/30/20, efisiensi pengeluaran, dan strategi portofolio dari catatan Anda."}],
+  chat:[{role:"model",content:"Halo, aku Muse. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
   chatBusy:false,
   user:null,guest:localStorage.getItem("gammenkeu_demo_mode")==="true",
   authMode:"login",authBusy:false
@@ -422,7 +422,7 @@ const NAV=[
   {id:"histori",label:"Histori",icon:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 7v5l3 3"/>'},
   {id:"investasi",label:"Portofolio",icon:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'},
   {id:"rencana",label:"Rencana",icon:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/>'},
-  {id:"aiChat",label:"Konsultan AI",icon:'<path d="M4 5h16v11H9l-5 4z"/>'}
+  {id:"aiChat",label:"Tanya Muse",icon:'<path d="M4 5h16v11H9l-5 4z"/>'}
 ];
 const icon=paths=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const trashIcon=icon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>');
@@ -458,7 +458,7 @@ function renderNav(){
     ${icon(n.icon)}<span>${n.label}</span>${n.id==="rencana"&&badge?`<span class="badge" title="Tagihan mendekati jatuh tempo">${badge}</span>`:""}</button>`).join("");
   $("#rail-nav").innerHTML=html;
   $("#bottom-nav").innerHTML=NAV.map(n=>`<button type="button" data-nav="${n.id}" ${state.view===n.id?'aria-current="page"':""}>
-    ${icon(n.icon)}<span>${n.label.replace("Konsultan AI","Konsultan")}</span></button>`).join("");
+    ${icon(n.icon)}<span>${n.label.replace("Tanya Muse","Muse")}</span></button>`).join("");
   $("#access-status").textContent=state.user
     ?state.user.email+" · tersinkron ke akun Anda."
     :state.guest?"Pengguna tamu. Penyimpanan lokal di perangkat ini."
@@ -811,65 +811,188 @@ function viewRencana(){
 </script>
 <script>
 "use strict";
-function localAnalysis(topic){
+function monthTotals(period){
+  const list=state.tx.filter(x=>(x.tanggal||"").startsWith(period));
+  const masuk=list.filter(x=>x.jenis==="pemasukan").reduce((a,x)=>a+Number(x.jumlah||0),0);
+  const keluar=list.filter(x=>x.jenis==="pengeluaran").reduce((a,x)=>a+Number(x.jumlah||0),0);
+  return {list,masuk,keluar,net:masuk-keluar,rasio:masuk?Math.max(0,(masuk-keluar)/masuk*100):0};
+}
+function prevPeriod(period){
+  const [y,m]=period.split("-").map(Number);
+  const d=new Date(y,m-2,1);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function parseAmount(text){
+  const m=text.replace(/\./g,"").match(/(\d+(?:,\d+)?)\s*(juta|jt|ribu|rb|k)?/);
+  if(!m)return null;
+  let n=parseFloat(m[1].replace(",","."));
+  if(m[2]==="juta"||m[2]==="jt")n*=1e6;
+  else if(m[2])n*=1e3;
+  return n>=1000?n:null;
+}
+function museAnswer(raw){
+  const q=String(raw||"").toLowerCase();
   const t=totals();const cats=catAlloc();
   const keb=bucket(NEEDS),kei=bucket(WANTS),tab=bucket(SAVES);
   const modal=state.inv.reduce((a,i)=>a+Number(i.modal||0),0);
   const nilai=state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0);
-  const unpaid=state.rec.filter(r=>!r.status);
-  const head="Mode lokal, server AI tidak terhubung. Analisis berikut dihitung langsung dari catatan Anda.\n\n";
-  if(!t.list.length&&topic!=="portofolio")
-    return head+"Periode "+monthName(state.period)+" belum memiliki transaksi. Catat pemasukan dan pengeluaran terlebih dahulu, lalu minta analisis lagi agar angkanya nyata.";
-  if(topic==="50/30/20")return head+
-    `Evaluasi 50/30/20 untuk ${monthName(state.period)}, basis pemasukan ${rp(t.masuk)}.\n`+
-    `Kebutuhan pokok ${rp(keb)} dari target ${rp(t.masuk*.5)}.\n`+
-    `Keinginan ${rp(kei)} dari target ${rp(t.masuk*.3)}.\n`+
-    `Tabungan dan investasi ${rp(tab)} dari target ${rp(t.masuk*.2)}.\n`+
-    (kei>t.masuk*.3?"Pos keinginan melewati target. Itu pos pertama yang layak dipangkas bulan depan."
-      :tab<t.masuk*.2?"Pos tabungan belum mencapai target. Pindahkan selisihnya di awal bulan, sebelum belanja keinginan."
-      :"Proporsi bulan ini berada di jalur yang sehat. Pertahankan.");
-  if(topic==="efisiensi")return head+
-    (cats.length?`Pengeluaran terbesar periode ini: ${cats.slice(0,3).map(c=>c.name+" "+rp(c.value)+" ("+c.pct.toFixed(1)+"%)").join(", ")}.\n`:"")+
-    `Total pengeluaran ${rp(t.keluar)} melawan pemasukan ${rp(t.masuk)}. `+
-    (t.net>=0?`Masih surplus ${rp(t.net)}. Kunci surplus itu ke tabungan sebelum akhir bulan.`
-      :`Defisit ${rp(t.net)}. Tutup dari pos keinginan terlebih dahulu, bukan dari kebutuhan pokok.`);
-  if(topic==="portofolio")return head+
-    (state.inv.length?`Portofolio Anda bernilai ${rp(nilai)} dari modal ${rp(modal)}, imbal hasil ${rpSigned(nilai-modal)} (${modal?((nilai-modal)/modal*100).toFixed(1):"0.0"}%). Profil risiko terpilih: ${(RISK[state.risk]||RISK.moderat).label}, target return ${(RISK[state.risk]||RISK.moderat).ret}.`
-      :"Belum ada instrumen portofolio tercatat. Tambahkan instrumen di menu Portofolio, lalu analisis alokasi dapat dihitung dari data nyata.");
-  return head+
-    `Arus kas ${monthName(state.period)}: pemasukan ${rp(t.masuk)}, pengeluaran ${rp(t.keluar)}, saldo bersih ${rpSigned(t.net)}, rasio tabungan ${t.rasio.toFixed(1)}%.\n`+
-    (cats.length?`Pengeluaran terbesar: ${cats[0].name} sebesar ${rp(cats[0].value)}.\n`:"")+
-    `Komitmen belum terbayar: ${unpaid.length} item senilai ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}.\n`+
-    (t.net>=0?"Kondisi bulan ini surplus. Alokasikan sisa ke dana darurat atau investasi sesuai profil risiko Anda."
-      :"Kondisi bulan ini defisit. Periksa pos keinginan dan tagihan yang mendekati jatuh tempo terlebih dahulu.");
+  const unpaid=state.rec.filter(r=>!r.status)
+    .sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  const period=monthName(state.period);
+  const noData=!t.list.length;
+
+  if(/\b(halo|hai|hei|hello|pagi|siang|sore|malam)\b/.test(q)&&q.length<40)
+    return "Halo. Aku Muse, aku membaca buku kasmu langsung dari halaman ini. "+
+      (noData?`Periode ${period} masih kosong. Catat transaksi pertamamu, lalu tanya aku soal saldo, pengeluaran terbesar, atau evaluasi 50/30/20.`
+      :`Bulan ${period} saldomu ${rpSigned(t.net)} dari pemasukan ${rp(t.masuk)} dan pengeluaran ${rp(t.keluar)}. Mau kubedah yang mana dulu?`);
+
+  if(/siapa|kamu siapa|namamu/.test(q))
+    return "Aku Muse, asistenmu di GamMenkeu. Aku menganalisis catatan yang sudah kamu simpan di sini: arus kas, kategori pengeluaran, anggaran 50/30/20, tagihan, dan portofolio. Semua hitungan dari datamu sendiri, bukan tebakan.";
+
+  const catHit=[...CAT_OUT,...CAT_IN].find(c=>q.includes(c.toLowerCase()));
+  if(catHit&&/(berapa|total|pengeluaran|pemasukan|habis|keluar)/.test(q)){
+    const rows=t.list.filter(x=>x.kategori===catHit);
+    const sum=rows.reduce((a,x)=>a+Number(x.jumlah||0),0);
+    return rows.length
+      ?`Kategori ${catHit} di ${period}: ${rp(sum)} dari ${rows.length} transaksi. `+
+        (t.keluar?`Itu ${(sum/t.keluar*100).toFixed(1)}% dari total pengeluaranmu bulan ini.`:"")
+      :`Belum ada transaksi kategori ${catHit} di ${period}.`;
+  }
+
+  if(/beli|mampu|afford/.test(q)){
+    const amt=parseAmount(q);
+    if(amt){
+      const sisa=t.net-amt;
+      return `Harga ${rp(amt)} melawan saldo bersih ${period} sebesar ${rpSigned(t.net)}. `+
+        (sisa>=0?`Masih aman, sisa ${rp(sisa)} setelahnya. Tapi cek dulu tagihan belum terbayar: ${unpaid.length} item senilai ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}.`
+        :`Belum aman. Kurang ${rp(Math.abs(sisa))} dari saldo bulan ini. Tunda, atau pangkas pos keinginan yang sekarang ${rp(kei)}.`);
+    }
+    return "Sebut nominalnya, contoh: bisa beli sepatu 1,5 juta? Nanti kubandingkan dengan saldo dan tagihanmu.";
+  }
+
+  if(/dana darurat/.test(q)){
+    const base=t.keluar||0;
+    return base
+      ?`Pengeluaran ${period} sebesar ${rp(base)}. Dana darurat ideal 3 sampai 6 kali pengeluaran bulanan: ${rp(base*3)} sampai ${rp(base*6)}. `+
+        (t.net>0?`Dengan surplus ${rp(t.net)} per bulan, target bawah tercapai sekitar ${Math.max(1,Math.ceil(base*3/t.net))} bulan kalau surplusnya konsisten disisihkan.`:"Surplus bulan ini belum ada, jadi mulai dari menutup defisit dulu.")
+      :`Belum ada pengeluaran tercatat di ${period}, jadi target dana darurat belum bisa dihitung. Catat pengeluaranmu dulu ya.`;
+  }
+
+  if(/50|anggaran|budget/.test(q)){
+    if(noData)return `Periode ${period} belum ada transaksi, evaluasi 50/30/20 belum bisa dihitung.`;
+    return `Evaluasi 50/30/20 ${period}, basis pemasukan ${rp(t.masuk)}.\n`+
+      `Kebutuhan pokok ${rp(keb)} dari target ${rp(t.masuk*.5)} (${t.masuk?(keb/t.masuk*100).toFixed(1):0}%).\n`+
+      `Keinginan ${rp(kei)} dari target ${rp(t.masuk*.3)} (${t.masuk?(kei/t.masuk*100).toFixed(1):0}%).\n`+
+      `Tabungan dan investasi ${rp(tab)} dari target ${rp(t.masuk*.2)} (${t.masuk?(tab/t.masuk*100).toFixed(1):0}%).\n`+
+      (kei>t.masuk*.3?"Pos keinginan melewati target. Itu yang pertama layak dipangkas bulan depan."
+        :tab<t.masuk*.2?"Pos tabungan belum mencapai target. Pindahkan selisihnya di awal bulan, sebelum belanja keinginan."
+        :"Proporsinya sehat. Pertahankan pola ini.");
+  }
+
+  if(/banding|bulan lalu|tren|naik|turun/.test(q)){
+    const prev=prevPeriod(state.period);const p=monthTotals(prev);
+    if(!p.list.length)return `Belum ada data ${monthName(prev)} untuk dibandingkan dengan ${period}.`;
+    const dIn=t.masuk-p.masuk,dOut=t.keluar-p.keluar,dNet=t.net-p.net;
+    return `Perbandingan ${period} melawan ${monthName(prev)}.\n`+
+      `Pemasukan ${rp(t.masuk)}, ${dIn>=0?"naik":"turun"} ${rp(Math.abs(dIn))}.\n`+
+      `Pengeluaran ${rp(t.keluar)}, ${dOut>=0?"naik":"turun"} ${rp(Math.abs(dOut))}.\n`+
+      `Saldo bersih ${rpSigned(t.net)}, ${dNet>=0?"membaik":"memburuk"} ${rp(Math.abs(dNet))} dari bulan lalu.`;
+  }
+
+  if(/tagihan|rencana|jatuh tempo|komitmen/.test(q)){
+    if(!unpaid.length)return "Tidak ada tagihan atau rencana yang belum terbayar. Bersih.";
+    return `Komitmen belum terbayar ada ${unpaid.length} item, total ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}.\n`+
+      unpaid.slice(0,5).map(r=>`${r.nama}: ${rp(r.estimasi)}, jatuh tempo ${dateName(r.tanggal)}.`).join("\n")+
+      (unpaid.length>5?`\nDan ${unpaid.length-5} item lain di menu Rencana.`:"");
+  }
+
+  if(/portofolio|investasi|aset|saham/.test(q)){
+    if(!state.inv.length)return "Belum ada instrumen portofolio tercatat. Tambahkan di menu Portofolio, nanti kuhitung modal, nilai sekarang, dan imbal hasilnya.";
+    const gain=nilai-modal;
+    const best=[...state.inv].sort((a,b)=>(b.nilaiSekarang-b.modal)-(a.nilaiSekarang-a.modal))[0];
+    return `Portofoliomu bernilai ${rp(nilai)} dari modal ${rp(modal)}, imbal hasil ${rpSigned(gain)} (${modal?(gain/modal*100).toFixed(1):"0.0"}%).\n`+
+      `Kontributor terbaik: ${best.nama}, ${rpSigned(best.nilaiSekarang-best.modal)}.\n`+
+      `Profil risiko terpilih ${(RISK[state.risk]||RISK.moderat).label}, target return ${(RISK[state.risk]||RISK.moderat).ret}. Alokasi panduannya ada di menu Portofolio.`;
+  }
+
+  if(/terbesar|paling boros|boros|kategori/.test(q)){
+    if(!cats.length)return `Belum ada pengeluaran di ${period}.`;
+    return `Pengeluaran terbesar ${period}:\n`+
+      cats.slice(0,3).map((c,i)=>`${i+1}. ${c.name} ${rp(c.value)} (${c.pct.toFixed(1)}% dari pengeluaran).`).join("\n")+
+      `\nTotal pengeluaran ${rp(t.keluar)}. `+
+      (cats[0].name==="Tabungan/Investasi"
+        ?"Pos terbesarmu justru tabungan dan investasi. Itu kebiasaan bagus, pertahankan."
+        :`Pangkas 10% saja dari ${cats[0].name}, hemat ${rp(cats[0].value*.1)} bulan ini.`);
+  }
+
+  if(/hemat|efisien|saran|tips|solusi/.test(q)){
+    if(noData)return `Belum ada data di ${period}. Catat dulu transaksimu, saranku akan berdasarkan angka nyata.`;
+    const tips=[];
+    if(cats.length)tips.push(`Pos terbesar ${cats[0].name} ${rp(cats[0].value)}. Targetkan turun 10%, hemat ${rp(cats[0].value*.1)}.`);
+    if(kei>t.masuk*.3)tips.push(`Keinginan ${rp(kei)} melewati batas 30% pemasukan (${rp(t.masuk*.3)}). Di situlah kebocorannya.`);
+    if(tab<t.masuk*.2)tips.push(`Tabungan baru ${rp(tab)} dari target ${rp(t.masuk*.2)}. Autodebet di awal bulan lebih efektif daripada sisa di akhir.`);
+    if(unpaid.length)tips.push(`Ada ${unpaid.length} komitmen belum terbayar senilai ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}. Amankan dulu sebelum belanja lain.`);
+    if(t.net>0)tips.push(`Surplus ${rp(t.net)} bulan ini. Pindahkan ke dana darurat atau investasi sekarang, jangan menunggu akhir bulan.`);
+    return "Ini yang kulihat dari datamu:\n"+tips.map((s,i)=>`${i+1}. ${s}`).join("\n");
+  }
+
+  if(/terakhir|terbaru|transaksi apa/.test(q)){
+    const recent=[...t.list].sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal))).slice(0,5);
+    if(!recent.length)return `Belum ada transaksi di ${period}.`;
+    return `Transaksi terakhirmu di ${period}:\n`+
+      recent.map(x=>`${dateName(x.tanggal)} · ${x.keterangan||x.kategori} · ${x.jenis==="pemasukan"?"+":"-"}${rp(x.jumlah)}.`).join("\n");
+  }
+
+  if(/tabungan|rasio|nabung/.test(q))
+    return `Rasio tabungan ${period} sebesar ${t.rasio.toFixed(1)}%, dari pemasukan ${rp(t.masuk)} dan pengeluaran ${rp(t.keluar)}. `+
+      `Pos tabungan dan investasi tercatat ${rp(tab)}, target 20% pemasukan adalah ${rp(t.masuk*.2)}. `+
+      (t.rasio>=20?"Di atas 20%, ini sehat.":t.rasio>0?"Masih di bawah 20%, naikkan bertahap dari pos keinginan.":"Belum ada yang tersisa bulan ini, fokus tutup defisit dulu.");
+
+  if(/saldo|sisa|uangku|duit/.test(q))
+    return `Saldo bersih ${period}: ${rpSigned(t.net)}. Pemasukan ${rp(t.masuk)}, pengeluaran ${rp(t.keluar)}, rasio tabungan ${t.rasio.toFixed(1)}%. `+
+      (t.net>=0?"Surplus. Mau kubantu alokasikan sisanya? Tanya soal dana darurat atau portofolio."
+        :"Defisit bulan ini. Tanya aku di mana pengeluaran terbesarmu, kita cari yang bisa dipangkas.");
+
+  if(/pemasukan|gaji|pendapatan/.test(q))
+    return `Total pemasukan ${period}: ${rp(t.masuk)} dari ${t.list.filter(x=>x.jenis==="pemasukan").length} transaksi. `+
+      (t.masuk?`Setelah pengeluaran ${rp(t.keluar)}, tersisa ${rpSigned(t.net)}.`:"Belum ada pemasukan tercatat periode ini.");
+
+  if(/pengeluaran|keluar|habis/.test(q))
+    return `Total pengeluaran ${period}: ${rp(t.keluar)} dari ${t.list.filter(x=>x.jenis==="pengeluaran").length} transaksi.`+
+      (cats.length?` Terbesar ${cats[0].name} ${rp(cats[0].value)} (${cats[0].pct.toFixed(1)}%).`:"");
+
+  if(/ringkas|analisis|kondisi|gimana|bagaimana/.test(q)){
+    if(noData)return `Periode ${period} masih kosong. Catat pemasukan dan pengeluaranmu, lalu aku bisa menganalisisnya.`;
+    return `Kondisi ${period}: pemasukan ${rp(t.masuk)}, pengeluaran ${rp(t.keluar)}, saldo bersih ${rpSigned(t.net)}, rasio tabungan ${t.rasio.toFixed(1)}%.\n`+
+      (cats.length?`Pengeluaran terbesar ${cats[0].name} ${rp(cats[0].value)}.\n`:"")+
+      `Komitmen belum terbayar ${unpaid.length} item senilai ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}.\n`+
+      (t.net>=0?"Bulan ini surplus. Alokasikan sisa ke dana darurat atau investasi sesuai profil risikomu."
+        :"Bulan ini defisit. Periksa pos keinginan dan tagihan terdekat dulu, itu dua sumber tekanan terbesar.");
+  }
+
+  return "Aku bisa menjawab dari buku kasmu. Coba tanya:\n"+
+    "Saldoku berapa bulan ini?\nPengeluaran terbesarku apa?\nEvaluasi 50/30/20-ku gimana?\n"+
+    "Bandingkan dengan bulan lalu.\nTagihan terdekatku apa?\nBisa beli sepatu 1,5 juta?\n"+
+    "Berapa target dana daruratku?\nPortofolioku gimana?";
 }
 function viewChat(){
   return `<section class="view active rise" id="view-aiChat">
-    ${masthead("Konsultan keuangan Gemini","Diskusi interaktif dan evaluasi strategi arus kas berbasis data transaksi Anda.")}
-    <div class="filters">
-      <div class="field"><label for="chat-focus">Fokus</label>
-        <select id="chat-focus"><option value="executive">Penasihat eksekutif</option>
-        <option value="budget">Anggaran 50/30/20</option><option value="investment">Portofolio dan aset</option></select></div>
-      <label style="display:flex;gap:10px;align-items:center;font-weight:700;min-height:48px">
-        <input type="checkbox" id="chat-context" checked style="width:22px;height:22px">
-        Sertakan ringkasan arus kas bulan berjalan</label>
+    ${masthead("Tanya Muse","Aku membaca buku kasmu dan menjawab dari angka yang kamu catat sendiri. Saldo, kategori, 50/30/20, tagihan, portofolio.")}
+    <div class="filters" role="group" aria-label="Pertanyaan cepat">
+      ${["Saldoku berapa bulan ini?","Pengeluaran terbesarku apa?",
+         "Evaluasi 50/30/20-ku gimana?","Bandingkan dengan bulan lalu",
+         "Tagihan terdekatku apa?","Portofolioku gimana?","Kasih saran hemat"]
+        .map(prompt=>`<button class="chip" type="button" data-chat-topic="${esc(prompt)}">${esc(prompt)}</button>`).join("")}
       <button class="btn btn-ghost btn-small" type="button" id="chat-reset">Reset percakapan</button>
-    </div>
-    <div class="filters" role="group" aria-label="Topik cepat">
-      ${[["Analisis arus kas","Analisis kondisi arus kas dan rasio tabungan saya bulan ini."],
-         ["Evaluasi 50/30/20","Evaluasi alokasi 50/30/20 saya bulan ini."],
-         ["Efisiensi pengeluaran","Di mana pengeluaran saya paling tidak efisien bulan ini?"],
-         ["Strategi portofolio","Bagaimana strategi alokasi portofolio berdasarkan profil keuangan saya?"]]
-        .map(([label,prompt])=>`<button class="chip" type="button" data-chat-topic="${esc(prompt)}">${label}</button>`).join("")}
     </div>
     <div class="chat-log" id="chat-log" aria-live="polite">
       ${state.chat.map(m=>`<div class="bubble ${m.role==="user"?"user":""}">
-        <p class="who">${m.role==="user"?"Anda":"Konsultan GamMenkeu"}</p>${esc(m.content)}</div>`).join("")}
-      ${state.chatBusy?`<div class="bubble"><p class="who">Konsultan GamMenkeu</p>Menyusun analisis, memproses konteks data keuangan Anda.</div>`:""}
+        <p class="who">${m.role==="user"?"Anda":"Muse"}</p>${esc(m.content)}</div>`).join("")}
+      ${state.chatBusy?`<div class="bubble"><p class="who">Muse</p>Lagi membaca buku kasmu.</div>`:""}
     </div>
     <form class="chat-form" id="chat-form">
-      <label class="sr-only" for="chat-input">Tulis pertanyaan finansial Anda</label>
-      <input type="text" id="chat-input" placeholder="Tulis pertanyaan finansial Anda" autocomplete="off" ${state.chatBusy?"disabled":""}>
+      <label class="sr-only" for="chat-input">Tanya Muse soal keuanganmu</label>
+      <input type="text" id="chat-input" placeholder="Tanya Muse, contoh: pengeluaran terbesarku apa?" autocomplete="off" ${state.chatBusy?"disabled":""}>
       <button class="btn btn-accent" type="submit" ${state.chatBusy?"disabled":""}>Kirim</button>
     </form>
   </section>`;
@@ -877,37 +1000,10 @@ function viewChat(){
 async function sendChat(prompt){
   const text=String(prompt||"").trim();if(!text||state.chatBusy)return;
   state.chat.push({role:"user",content:text});state.chatBusy=true;render();
-  const focus=$("#chat-focus")?.value||"executive";
-  const include=$("#chat-context")?.checked!==false;
-  const t=totals();
-  const context=include?[
-    "Periode aktif: "+monthName(state.period),
-    "Total pemasukan: "+rp(t.masuk),"Total pengeluaran: "+rp(t.keluar),
-    "Arus kas bersih: "+rpSigned(t.net),
-    "Kebutuhan: "+rp(bucket(NEEDS))+", keinginan: "+rp(bucket(WANTS))+", tabungan: "+rp(bucket(SAVES)),
-    "Pengeluaran terbesar: "+(catAlloc().slice(0,3).map(c=>c.name+" "+rp(c.value)).join(", ")||"belum ada")
-  ].join("\n"):"";
-  const rolePrompt=focus==="budget"?"Fokuskan jawaban pada evaluasi pengeluaran dan aturan 50/30/20."
-    :focus==="investment"?"Fokuskan jawaban pada diversifikasi portofolio, profil risiko, dan return aset."
-    :"Berikan perspektif penasihat keuangan menyeluruh yang realistis dan mudah dieksekusi.";
-  let reply=null;
-  try{
-    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),15000);
-    const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,
-      body:JSON.stringify({messages:state.chat.map(m=>({role:m.role,content:m.content})),
-        model:"gemini-4-hydrogen",
-        systemInstruction:"Anda adalah Konsultan Penasihat Keuangan GamMenkeu. Analisis data finansial pengguna secara akurat dan berikan masukan terstruktur dalam Bahasa Indonesia yang lugas. "+rolePrompt,
-        financialContext:context})});
-    clearTimeout(timer);
-    const data=await res.json().catch(()=>({}));
-    if(res.ok&&data.reply)reply=data.reply;
-  }catch{/* server AI tidak terhubung, lanjut mode lokal */}
-  if(!reply){
-    const q=text.toLowerCase();
-    reply=localAnalysis(q.includes("50")?"50/30/20":q.includes("portofolio")||q.includes("investasi")?"portofolio"
-      :q.includes("efisien")||q.includes("hemat")?"efisiensi":"arus");
-  }
-  state.chat.push({role:"model",content:reply});state.chatBusy=false;render();
+  await new Promise(r=>setTimeout(r,550));
+  try{state.chat.push({role:"model",content:museAnswer(text)})}
+  catch{state.chat.push({role:"model",content:"Maaf, hitunganku tersendat. Coba tanya dengan cara lain, contoh: saldomu berapa?"})}
+  state.chatBusy=false;render();
   $("#chat-input")?.focus();
 }
 
@@ -1038,7 +1134,7 @@ document.addEventListener("click",async e=>{
   const topic=e.target.closest("[data-chat-topic]");
   if(topic){sendChat(topic.dataset.chatTopic);return}
   if(e.target.closest("#chat-reset")){
-    state.chat=[{role:"model",content:"Percakapan direset. Saya siap membantu analisis arus kas, evaluasi 50/30/20, efisiensi pengeluaran, atau strategi portofolio."}];
+    state.chat=[{role:"model",content:"Percakapan direset. Tanya aku soal saldo, pengeluaran terbesar, 50/30/20, tagihan, atau portofoliomu."}];
     render();return}
   if(e.target.closest("#ig-link")){
     state.igVisited=true;localStorage.setItem("gammenkeu_ig_visited","true");
