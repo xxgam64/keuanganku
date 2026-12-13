@@ -297,6 +297,10 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
   .auth-brand h2{display:none}
   .auth-brand p{font-size:15px}
 }
+.lang-seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rail-line);border-radius:var(--radius);overflow:hidden}
+.lang-seg button{background:transparent;color:var(--on-rail);border:0;min-height:44px;font-weight:800;cursor:pointer}
+.lang-seg button[aria-pressed="true"]{background:var(--on-rail);color:var(--rail)}
+dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
 #print-sheet{display:none}
 @page{size:A4;margin:18mm 16mm 20mm;
   @bottom-left{content:"GamMenkeu · Laporan keuangan";font:11px "Plus Jakarta Sans",sans-serif;color:#7a5560}
@@ -349,6 +353,10 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
       <p class="label">Pintasan entri</p>
       <button class="btn btn-rail" type="button" data-quick="pengeluaran">Catat pengeluaran</button>
       <button class="btn btn-rail" type="button" data-quick="pemasukan">Catat pemasukan</button>
+      <div class="lang-seg" role="group" aria-label="Bahasa / Language">
+        <button type="button" data-lang="id" aria-pressed="true">ID</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
       <button class="btn btn-rail" type="button" id="theme-toggle">Mode gelap</button>
       <button class="btn btn-rail" type="button" id="auth-rail-btn">Masuk</button>
       <p class="status" id="access-status">Memuat sesi.</p>
@@ -364,6 +372,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
       <div class="spacer"></div>
       <button class="btn btn-ghost btn-small" type="button" id="export-csv">Ekspor CSV</button>
       <button class="btn btn-ghost btn-small" type="button" id="print-report">Cetak laporan</button>
+      <button class="btn btn-ghost btn-small" type="button" id="lang-top" aria-label="Ganti bahasa / Change language">EN</button>
       <button class="btn btn-ghost btn-small" type="button" id="auth-top-btn">Masuk</button>
       <button class="btn btn-accent btn-small" type="button" data-quick="pengeluaran">Entri baru</button>
     </div>
@@ -411,6 +420,15 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
     <button class="btn btn-small" type="button" id="confirm-ok" style="background:var(--red);border-color:var(--red);color:#fff">Hapus</button>
   </div>
 </dialog>
+<dialog id="report-lang-dialog" aria-labelledby="report-lang-title">
+  <h2 id="report-lang-title">Bahasa laporan</h2>
+  <p>Laporan dibuat dalam bahasa apa? / Which language should the report use?</p>
+  <div class="lang-choices">
+    <button class="btn btn-accent" type="button" data-report-lang="id">Bahasa Indonesia</button>
+    <button class="btn btn-ghost" type="button" data-report-lang="en">English</button>
+    <button class="btn btn-ghost btn-small" type="button" id="report-lang-cancel">Batal / Cancel</button>
+  </div>
+</dialog>
 <input type="file" id="ocr-file" accept="image/*" class="sr-only" aria-label="Pilih foto struk untuk OCR">
 <input type="file" id="mutasi-file" accept=".csv,text/csv" class="sr-only" aria-label="Pilih file CSV mutasi">
 <script>
@@ -422,8 +440,8 @@ const rp=n=>"Rp "+Math.round(Math.abs(n)).toLocaleString("id-ID");
 const rpSigned=n=>(n<0?"-":"")+rp(n);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const todayISO=()=>new Date().toLocaleDateString("en-CA");
-const monthName=ym=>{const[y,m]=ym.split("-");return new Date(+y,+m-1).toLocaleDateString("id-ID",{month:"long",year:"numeric"})};
-const dateName=iso=>new Date(iso+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+const monthName=(ym,lang)=>{const[y,m]=ym.split("-");return new Date(+y,+m-1).toLocaleDateString((lang||state.lang)==="en"?"en-US":"id-ID",{month:"long",year:"numeric"})};
+const dateName=(iso,lang)=>new Date(iso+"T00:00:00").toLocaleDateString((lang||state.lang)==="en"?"en-US":"id-ID",{day:"numeric",month:"short",year:"numeric"});
 
 function load(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 function save(){localStorage.setItem("gammenkeu_tx",JSON.stringify(state.tx));
@@ -445,7 +463,7 @@ const state={
   chat:[{role:"model",content:"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
   chatBusy:false,
   user:null,guest:localStorage.getItem("gammenkeu_demo_mode")==="true",
-  authMode:"login",authBusy:false
+  authMode:"login",authBusy:false,lang:localStorage.getItem("gammenkeu_lang")||"id"
 };
 
 const NAV=[
@@ -484,6 +502,136 @@ let toastTimer;
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3400)}
 
+/* Language ID / EN */
+const I18N=[
+["Buku kas pribadi, dirapikan seperti laporan keuangan.","Personal cash book, kept like a financial report."],
+["Pintasan entri","Quick entry"],["Catat pengeluaran","Record expense"],["Catat pemasukan","Record income"],
+["Mode gelap","Dark mode"],["Mode terang","Light mode"],["Keluar sesi","Log out"],["Masuk","Log in"],
+["Periode aktif","Active period"],["Ekspor CSV","Export CSV"],["Cetak laporan","Print report"],["Entri baru","New entry"],
+["Angka di halaman ini berasal dari catatan Anda sendiri.","Every figure on this page comes from your own records."],
+["Memuat sesi.","Loading session."],["Pengguna tamu. Penyimpanan lokal di perangkat ini.","Guest user. Local storage on this device."],
+["tersinkron ke akun Anda.","synced to your account."],["Belum masuk.","Not signed in."],
+["Rekapitulasi posisi kas bersih dan proporsi pengeluaran operasional pada","Net cash position and operating expense proportions for"],
+["Buku kas operasional","Operating cash book"],
+["Pencatatan kronologis pemasukan dan pengeluaran beserta rekapitulasi saldo.","Chronological record of income and expenses with balance recap."],
+["Akses modul portofolio","Portfolio module access"],
+["Verifikasi follow @ggammu__ untuk membuka portofolio.","Verify following @ggammu__ to unlock the portfolio."],
+["Manajemen portofolio aset","Asset portfolio management"],
+["Pemantauan valuasi instrumen, modal disetor, dan imbal hasil berjalan.","Monitoring instrument valuation, paid-in capital, and running returns."],
+["Perencanaan belanja dan tagihan","Spending and bill planning"],
+["Daftar kewajiban tagihan dan komitmen pengeluaran mendatang.","List of bill obligations and upcoming spending commitments."],
+["Histori dan komparasi bulanan","History and monthly comparison"],
+["Ringkasan arus kas","Cash-flow summary"],["arus kas","cash flow"],["Ringkasan","Summary"],["Buku Kas","Cash Book"],["Histori","History"],["Portofolio","Portfolio"],
+["Rencana","Plans"],["Tanya GAM","Ask GAM"],["GAM","GAM"],
+["Buku kas dan saldo periode","Cash book and balance for"],["Saldo bersih","Net balance"],
+["Total pemasukan","Total income"],["Total pengeluaran","Total expenses"],["Rasio tabungan","Savings ratio"],
+["SURPLUS","SURPLUS"],["DEFISIT","DEFICIT"],
+["Bagian pemasukan yang masih tersisa setelah pengeluaran periode ini.","The share of income left after this period's expenses."],
+["Pengeluaran per kategori","Expenses by category"],["Komposisi beban pengeluaran pada bulan berjalan.","Expense composition for the current month."],
+["Belum ada pengeluaran","No expenses yet"],
+["Belum ada pengeluaran yang tercatat pada periode ini. Catat transaksi pertama untuk mulai melihat komposisinya.","No expenses recorded this period. Record your first transaction to see the composition."],
+["Transaksi terbaru","Latest transactions"],["Lima aktivitas terakhir pada periode terpilih.","The five most recent activities in the selected period."],
+["Buka buku kas","Open cash book"],["Belum ada transaksi","No transactions yet"],
+["Belum ada transaksi untuk periode ini.","No transactions for this period."],
+["Evaluasi anggaran","Budget evaluation"],["Kebutuhan pokok","Essentials"],["Keinginan","Wants"],
+["Tabungan dan investasi","Savings and investment"],["dari target","of target"],
+["Catat setiap rupiah yang masuk dan keluar.","Record every rupiah in and out."],
+["Tambah transaksi","Add transaction"],["Jenis transaksi","Transaction type"],["Pemasukan","Income"],["Pengeluaran","Expenses"],
+["Tanggal","Date"],["Kategori","Category"],["Jumlah","Amount"],["Keterangan","Note"],
+["Simpan transaksi","Save transaction"],["Pindai struk (OCR)","Scan receipt (OCR)"],
+["Impor mutasi CSV","Import CSV statement"],["Semua","All"],["Cari keterangan","Search notes"],
+["Filter kategori","Category filter"],["Semua kategori","All categories"],["Reset filter","Reset filters"],
+["transaksi","transactions"],["Belum ada catatan","No records yet"],
+["Tidak ada transaksi yang cocok dengan filter ini.","No transactions match this filter."],
+["Histori dan komparasi bulanan","History and monthly comparison"],
+["Analisis tren pemasukan, pengeluaran, dan akumulasi surplus per bulan.","Trend analysis of income, expenses, and accumulated surplus by month."],
+["Tren komparasi bulanan","Monthly comparison trend"],
+["Perbandingan pemasukan dan pengeluaran antar periode.","Income and expenses compared across periods."],
+["Rekapitulasi periode","Period recap"],
+["Pilih periode untuk membuka buku kas bulan tersebut.","Pick a period to open that month's cash book."],
+["Lihat buku kas","View cash book"],["Surplus","Surplus"],["Defisit","Deficit"],
+["Belum ada histori","No history yet"],["Catat transaksi untuk melihat tren bulanan.","Record transactions to see monthly trends."],
+["Portofolio dan alokasi aset","Portfolio and asset allocation"],
+["Instrumen, modal, dan nilai sekarang dalam satu laporan.","Instruments, capital, and current value in one report."],
+["Nilai portofolio","Portfolio value"],["Modal ditanam","Capital invested"],["Imbal hasil belum terealisasi","Unrealized return"],
+["Tambah instrumen","Add instrument"],["Nama instrumen","Instrument name"],["Modal","Capital"],
+["Nilai sekarang","Current value"],["Simpan instrumen","Save instrument"],["Ubah","Edit"],
+["Profil risiko","Risk profile"],["Konservatif","Conservative"],["Moderat","Moderate"],["Agresif","Aggressive"],
+["Panduan alokasi","Allocation guide"],["Target return","Target return"],
+["Belum ada instrumen","No instruments yet"],["Tambahkan instrumen pertama untuk melihat posisi portofolio.","Add your first instrument to see your portfolio position."],
+["Rencana dan komitmen","Plans and commitments"],
+["Tagihan dan rencana belanja dengan pengingat jatuh tempo.","Bills and spending plans with due date reminders."],
+["Total belum terbayar","Total unpaid"],["Mendekati jatuh tempo","Due soon"],["Tambah komitmen","Add commitment"],
+["Nama komitmen","Commitment name"],["Estimasi biaya","Estimated cost"],["Jatuh tempo","Due date"],
+["Catatan","Note"],["Simpan komitmen","Save commitment"],["Tandai terealisasi","Mark as paid"],
+["Terealisasi","Paid"],["Belum ada komitmen","No commitments yet"],
+["Tambahkan tagihan atau rencana belanja pertama di formulir sebelah. Pengingat jatuh tempo muncul di navigasi.","Add your first bill or spending plan in the form. Due date reminders appear in navigation."],
+["Aku membaca buku kasmu dan menjawab dari angka yang kamu catat sendiri. Saldo, kategori, 50/30/20, tagihan, portofolio.","I read your cash book and answer from your own numbers. Balance, categories, 50/30/20, bills, portfolio."],
+["Pertanyaan cepat","Quick questions"],["Reset percakapan","Reset conversation"],["Kirim","Send"],["Anda","You"],
+["Tanya GAM soal keuanganmu","Ask GAM about your finances"],
+["Tanya GAM, contoh: pengeluaran terbesarku apa?","Ask GAM, e.g. what is my biggest expense?"],
+["Lagi membaca buku kasmu.","Reading your cash book."],
+["Buku kas Anda, tersimpan aman.","Your cash book, kept safe."],
+["Sistem pembukuan arus kas dan analisis finansial. Masuk untuk menyinkronkan catatan ke akun Anda, atau lanjut sebagai tamu di perangkat ini.","Cash-flow bookkeeping and financial analysis. Log in to sync records to your account, or continue as a guest on this device."],
+["Arus kas · Anggaran 50/30/20 · Portofolio · Tagihan","Cash flow · 50/30/20 budget · Portfolio · Bills"],
+["Masuk ke GamMenkeu","Log in to GamMenkeu"],["Daftar akun baru","Create account"],
+["Masuk untuk memuat buku kas dari akun Anda.","Log in to load your cash book from your account."],
+["Buat akun agar buku kas tersinkron antar perangkat.","Create an account so your cash book syncs across devices."],
+["Alamat email","Email address"],["Kata sandi","Password"],["Kata sandi Anda","Your password"],
+["Mode tamu, demo langsung","Guest mode, instant demo"],["Belum punya akun?","No account yet?"],
+["Sudah punya akun?","Already have an account?"],["Daftar","Sign up"],
+["Hapus catatan ini?","Delete this record?"],["Tindakan ini tidak dapat dibatalkan.","This action cannot be undone."],
+["Batal","Cancel"],["Hapus","Delete"],
+["Gaji","Salary"],["Bonus","Bonus"],["Usaha","Business"],["Investasi","Investment"],["Lainnya","Other"],
+["Makanan","Food"],["Nongkrong","Hangouts"],["Ngedate","Dates"],["Transportasi","Transport"],
+["Tagihan","Bills"],["Tempat Tinggal","Housing"],["Belanja","Shopping"],["Hiburan","Entertainment"],
+["Langganan","Subscriptions"],["Kesehatan","Health"],["Pendidikan","Education"],["Self Reward","Self reward"],
+["Tabungan/Investasi","Savings/Investment"],
+["Kebutuhan Pangan","Food essentials"],["Belanja Pribadi","Personal shopping"],
+["Pendidikan & Buku","Education & books"],["Tabungan / Investasi","Savings / Investment"],
+["Pemasukan Rp","Income Rp"],["Pengeluaran Rp","Expenses Rp"],["Saldo bersih Rp","Net balance Rp"],
+["tagihan mendekati jatuh tempo","bills due soon"],
+["Mode tamu aktif. Data tersimpan di perangkat ini.","Guest mode on. Data is stored on this device."],
+["Transaksi tersimpan.","Transaction saved."],["Instrumen tersimpan.","Instrument saved."],
+["Komitmen tersimpan.","Commitment saved."],["Catatan dihapus.","Record deleted."]
+];
+const I18N_SORTED=[...I18N].sort((a,b)=>b[0].length-a[0].length);
+const origText=new WeakMap();
+function translateString(s){
+  let out=s;
+  for(const [id,en] of I18N_SORTED)if(out.includes(id))out=out.split(id).join(en);
+  return out;
+}
+function applyLang(){
+  const en=state.lang==="en";
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
+    acceptNode(n){
+      const p=n.parentElement;
+      if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName))return NodeFilter.FILTER_REJECT;
+      if(p.closest(".chat-log")||p.closest("#print-sheet"))return NodeFilter.FILTER_REJECT;
+      return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+    }});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const n of nodes){
+    if(!origText.has(n))origText.set(n,n.nodeValue);
+    const orig=origText.get(n);
+    n.nodeValue=en?translateString(orig):orig;
+  }
+  $$("[placeholder],[aria-label],[title]").forEach(el=>{
+    for(const attr of ["placeholder","aria-label","title"]){
+      if(!el.hasAttribute(attr))continue;
+      const key="orig_"+attr.replace(/-/g,"_");
+      if(!el.dataset[key])el.dataset[key]=el.getAttribute(attr);
+      el.setAttribute(attr,en?translateString(el.dataset[key]):el.dataset[key]);
+    }
+  });
+  document.documentElement.lang=en?"en":"id";
+  $$("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===state.lang)));
+  const lt=$("#lang-top");if(lt)lt.textContent=en?"ID":"EN";
+}
+function setLang(lang){
+  state.lang=lang;localStorage.setItem("gammenkeu_lang",lang);render();
+}
 function renderNav(){
   const badge=dueSoon().length;
   const html=NAV.map(n=>`<button type="button" data-nav="${n.id}" ${state.view===n.id?'aria-current="page"':""}>
@@ -508,6 +656,7 @@ function renderTicker(){
   $("#ticker").innerHTML=seq+seq;
 }
 function masthead(title,standfirst){
+  if(state.lang==="en"){title=translateString(title);standfirst=translateString(standfirst)}
   const words=title.split(" ").map((w,i)=>
     `<span class="word" style="transition-delay:${i*30}ms">${w}</span>`).join(" ");
   return `<div class="masthead"><h1>${words}</h1><p class="standfirst">${standfirst}</p></div>`;
@@ -1053,6 +1202,7 @@ function render(){
       if(p<1&&document.body.contains(big))requestAnimationFrame(step)};
     requestAnimationFrame(step);
   }
+  applyLang();
   if(state.view==="aiChat")window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
 }
 function go(view){state.view=view;render();window.scrollTo({top:0,behavior:"smooth"})}
@@ -1243,12 +1393,59 @@ $("#export-csv").addEventListener("click",()=>{
   a.download="gammenkeu-buku-kas.csv";a.click();URL.revokeObjectURL(a.href);
   toast("CSV buku kas diunduh.");
 });
-function buildReport(){
+function buildReport(lang){
+  lang=lang||state.lang;const en=lang==="en";
+  const T=en?{
+    book:"Personal cash book",period:"Report period",printed:"Printed",account:"Account",guest:"Guest user",
+    title:"Monthly Financial Report",
+    sub:p=>`Cash-flow summary, budget evaluation, and financial position for ${p}. All figures come from the user's own records.`,
+    net:"Net balance",income:"Total income",expense:"Total expenses",ratio:"Savings ratio",
+    budget:"50/30/20 budget evaluation",item:"Item",actual:"Actual",target:"Target",shareIn:"Share of income",diff:"Difference",
+    needs:"Essentials (50%)",wants:"Wants (30%)",saves:"Savings and investment (20%)",
+    noteWants:"Wants exceed the 30% target and are the first priority to adjust next month.",
+    noteSaves:"Savings and investment have not reached the 20% of income target.",
+    noteOk:"Budget proportions this period are within a healthy range.",
+    byCat:"Expenses by category",category:"Category",amount:"Amount",shareOut:"Share of expenses",
+    totalExpense:"Total expenses",noExpense:"No expenses recorded this period.",
+    compare:"Last six periods compared",periodCol:"Period",incomeCol:"Income",expenseCol:"Expenses",
+    netCol:"Net balance",status:"Status",surplus:"Surplus",deficit:"Deficit",
+    commitments:"Unpaid commitments and plans",name:"Name",due:"Due date",estimate:"Estimate",
+    totalCommit:"Total commitments",noCommit:"No unpaid commitments.",
+    portfolio:"Portfolio position",instrument:"Instrument",capital:"Capital",value:"Current value",
+    ret:"Return",totalPort:"Total portfolio",noPort:"No portfolio instruments recorded yet.",
+    detail:p=>`Transaction details, ${p}`,date:"Date",note:"Note",
+    totalPeriod:"Period total",noTx:"No transactions this period.",
+    prepared:"Prepared by",owner:"Cash book owner",
+    foot:"This document was generated automatically from the GamMenkeu cash book."
+  }:{
+    book:"Buku kas pribadi",period:"Periode laporan",printed:"Dicetak",account:"Akun",guest:"Pengguna tamu",
+    title:"Laporan Keuangan Bulanan",
+    sub:p=>`Ringkasan arus kas, evaluasi anggaran, dan posisi keuangan periode ${p}. Seluruh angka berasal dari catatan pengguna.`,
+    net:"Saldo bersih",income:"Total pemasukan",expense:"Total pengeluaran",ratio:"Rasio tabungan",
+    budget:"Evaluasi anggaran 50/30/20",item:"Pos",actual:"Aktual",target:"Target",shareIn:"Porsi pemasukan",diff:"Selisih",
+    needs:"Kebutuhan pokok (50%)",wants:"Keinginan (30%)",saves:"Tabungan dan investasi (20%)",
+    noteWants:"Pos keinginan melewati target 30% dan menjadi prioritas penyesuaian bulan berikutnya.",
+    noteSaves:"Pos tabungan dan investasi belum mencapai target 20% pemasukan.",
+    noteOk:"Proporsi anggaran periode ini berada dalam batas yang sehat.",
+    byCat:"Pengeluaran per kategori",category:"Kategori",amount:"Jumlah",shareOut:"Porsi pengeluaran",
+    totalExpense:"Total pengeluaran",noExpense:"Tidak ada pengeluaran tercatat pada periode ini.",
+    compare:"Komparasi enam periode terakhir",periodCol:"Periode",incomeCol:"Pemasukan",expenseCol:"Pengeluaran",
+    netCol:"Saldo bersih",status:"Status",surplus:"Surplus",deficit:"Defisit",
+    commitments:"Komitmen dan rencana belum terbayar",name:"Nama",due:"Jatuh tempo",estimate:"Estimasi",
+    totalCommit:"Total komitmen",noCommit:"Tidak ada komitmen yang belum terbayar.",
+    portfolio:"Posisi portofolio",instrument:"Instrumen",capital:"Modal",value:"Nilai sekarang",
+    ret:"Imbal hasil",totalPort:"Total portofolio",noPort:"Belum ada instrumen portofolio tercatat.",
+    detail:p=>`Rincian transaksi ${p}`,date:"Tanggal",note:"Keterangan",
+    totalPeriod:"Total periode",noTx:"Tidak ada transaksi pada periode ini.",
+    prepared:"Disusun oleh",owner:"Pemilik buku kas",
+    foot:"Dokumen ini dihasilkan otomatis dari buku kas GamMenkeu."
+  };
+  const catName=n=>en?(I18N.find(([id])=>id===n)?.[1]||n):n;
   const t=totals();const cats=catAlloc();
   const keb=bucket(NEEDS),kei=bucket(WANTS),tab=bucket(SAVES);
   const now=new Date();
-  const printed=now.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
-  const account=state.user?state.user.email:"Pengguna tamu";
+  const printed=now.toLocaleDateString(en?"en-US":"id-ID",{day:"numeric",month:"long",year:"numeric"});
+  const account=state.user?state.user.email:T.guest;
   const months=[...new Set(state.tx.map(x=>String(x.tanggal).slice(0,7)))].sort().slice(-6);
   const unpaid=state.rec.filter(r=>!r.status)
     .sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
@@ -1256,74 +1453,87 @@ function buildReport(){
   const nilai=state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0);
   const txs=[...t.list].sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
   const pct=v=>t.masuk?(v/t.masuk*100).toFixed(1)+"%":"0.0%";
-  const status=v=>v>=0?`<span class="pos">Surplus</span>`:`<span class="neg">Defisit</span>`;
+  const status=v=>v>=0?`<span class="pos">${T.surplus}</span>`:`<span class="neg">${T.deficit}</span>`;
   $("#print-sheet").innerHTML=`<div class="rep">
     <div class="rep-head">
-      <div class="brand">GamMenkeu<small>Buku kas pribadi</small></div>
-      <div class="meta">Periode laporan<br><strong>${monthName(state.period)}</strong><br>
-        Dicetak ${printed}<br>Akun: ${esc(account)}</div>
+      <div class="brand">GamMenkeu<small>${T.book}</small></div>
+      <div class="meta">${T.period}<br><strong>${monthName(state.period,lang)}</strong><br>
+        ${T.printed} ${printed}<br>${T.account}: ${esc(account)}</div>
     </div>
-    <h1 class="rep-title">Laporan Keuangan Bulanan</h1>
-    <p class="rep-sub">Ringkasan arus kas, evaluasi anggaran, dan posisi keuangan periode ${monthName(state.period)}. Seluruh angka berasal dari catatan pengguna.</p>
+    <h1 class="rep-title">${T.title}</h1>
+    <p class="rep-sub">${T.sub(monthName(state.period,lang))}</p>
     <div class="rep-kpis">
-      <div class="rep-kpi dark"><span>Saldo bersih</span><strong>${rpSigned(t.net)}</strong></div>
-      <div class="rep-kpi"><span>Total pemasukan</span><strong>${rp(t.masuk)}</strong></div>
-      <div class="rep-kpi"><span>Total pengeluaran</span><strong>${rp(t.keluar)}</strong></div>
-      <div class="rep-kpi"><span>Rasio tabungan</span><strong>${t.rasio.toFixed(1)}%</strong></div>
+      <div class="rep-kpi dark"><span>${T.net}</span><strong>${rpSigned(t.net)}</strong></div>
+      <div class="rep-kpi"><span>${T.income}</span><strong>${rp(t.masuk)}</strong></div>
+      <div class="rep-kpi"><span>${T.expense}</span><strong>${rp(t.keluar)}</strong></div>
+      <div class="rep-kpi"><span>${T.ratio}</span><strong>${t.rasio.toFixed(1)}%</strong></div>
     </div>
 
-    <h2>Evaluasi anggaran 50/30/20</h2>
-    <table><thead><tr><th>Pos</th><th class="r">Aktual</th><th class="r">Target</th><th class="r">Porsi pemasukan</th><th class="r">Selisih</th></tr></thead>
+    <h2>${T.budget}</h2>
+    <table><thead><tr><th>${T.item}</th><th class="r">${T.actual}</th><th class="r">${T.target}</th><th class="r">${T.shareIn}</th><th class="r">${T.diff}</th></tr></thead>
     <tbody>
-      <tr><td>Kebutuhan pokok (50%)</td><td class="r">${rp(keb)}</td><td class="r">${rp(t.masuk*.5)}</td><td class="r">${pct(keb)}</td><td class="r">${rpSigned(t.masuk*.5-keb)}</td></tr>
-      <tr><td>Keinginan (30%)</td><td class="r">${rp(kei)}</td><td class="r">${rp(t.masuk*.3)}</td><td class="r">${pct(kei)}</td><td class="r">${rpSigned(t.masuk*.3-kei)}</td></tr>
-      <tr><td>Tabungan dan investasi (20%)</td><td class="r">${rp(tab)}</td><td class="r">${rp(t.masuk*.2)}</td><td class="r">${pct(tab)}</td><td class="r">${rpSigned(tab-t.masuk*.2)}</td></tr>
+      <tr><td>${T.needs}</td><td class="r">${rp(keb)}</td><td class="r">${rp(t.masuk*.5)}</td><td class="r">${pct(keb)}</td><td class="r">${rpSigned(t.masuk*.5-keb)}</td></tr>
+      <tr><td>${T.wants}</td><td class="r">${rp(kei)}</td><td class="r">${rp(t.masuk*.3)}</td><td class="r">${pct(kei)}</td><td class="r">${rpSigned(t.masuk*.3-kei)}</td></tr>
+      <tr><td>${T.saves}</td><td class="r">${rp(tab)}</td><td class="r">${rp(t.masuk*.2)}</td><td class="r">${pct(tab)}</td><td class="r">${rpSigned(tab-t.masuk*.2)}</td></tr>
     </tbody></table>
-    <p class="note">${kei>t.masuk*.3?"Pos keinginan melewati target 30% dan menjadi prioritas penyesuaian bulan berikutnya."
-      :tab<t.masuk*.2?"Pos tabungan dan investasi belum mencapai target 20% pemasukan."
-      :"Proporsi anggaran periode ini berada dalam batas yang sehat."}</p>
+    <p class="note">${kei>t.masuk*.3?T.noteWants
+      :tab<t.masuk*.2?T.noteSaves
+      :T.noteOk}</p>
 
-    <h2>Pengeluaran per kategori</h2>
-    ${cats.length?`<table><thead><tr><th>Kategori</th><th class="r">Jumlah</th><th class="r">Porsi pengeluaran</th></tr></thead>
-    <tbody>${cats.map(c=>`<tr><td>${esc(c.name)}</td><td class="r">${rp(c.value)}</td><td class="r">${c.pct.toFixed(1)}%</td></tr>`).join("")}
-    <tr class="total"><td>Total pengeluaran</td><td class="r">${rp(t.keluar)}</td><td class="r">100.0%</td></tr></tbody></table>`
-    :`<p class="note">Tidak ada pengeluaran tercatat pada periode ini.</p>`}
+    <h2>${T.byCat}</h2>
+    ${cats.length?`<table><thead><tr><th>${T.category}</th><th class="r">${T.amount}</th><th class="r">${T.shareOut}</th></tr></thead>
+    <tbody>${cats.map(c=>`<tr><td>${esc(catName(c.name))}</td><td class="r">${rp(c.value)}</td><td class="r">${c.pct.toFixed(1)}%</td></tr>`).join("")}
+    <tr class="total"><td>${T.totalExpense}</td><td class="r">${rp(t.keluar)}</td><td class="r">100.0%</td></tr></tbody></table>`
+    :`<p class="note">${T.noExpense}</p>`}
 
-    <h2>Komparasi enam periode terakhir</h2>
-    <table><thead><tr><th>Periode</th><th class="r">Pemasukan</th><th class="r">Pengeluaran</th><th class="r">Saldo bersih</th><th>Status</th></tr></thead>
+    <h2>${T.compare}</h2>
+    <table><thead><tr><th>${T.periodCol}</th><th class="r">${T.incomeCol}</th><th class="r">${T.expenseCol}</th><th class="r">${T.netCol}</th><th>${T.status}</th></tr></thead>
     <tbody>${months.map(m=>{const g=monthTotals(m);
-      return `<tr><td>${monthName(m)}</td><td class="r">${rp(g.masuk)}</td><td class="r">${rp(g.keluar)}</td><td class="r">${rpSigned(g.net)}</td><td>${status(g.net)}</td></tr>`}).join("")}
+      return `<tr><td>${monthName(m,lang)}</td><td class="r">${rp(g.masuk)}</td><td class="r">${rp(g.keluar)}</td><td class="r">${rpSigned(g.net)}</td><td>${status(g.net)}</td></tr>`}).join("")}
     </tbody></table>
 
-    <h2>Komitmen dan rencana belum terbayar</h2>
-    ${unpaid.length?`<table><thead><tr><th>Nama</th><th>Kategori</th><th>Jatuh tempo</th><th class="r">Estimasi</th></tr></thead>
-    <tbody>${unpaid.map(r=>`<tr><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td>${dateName(r.tanggal)}</td><td class="r">${rp(r.estimasi)}</td></tr>`).join("")}
-    <tr class="total"><td colspan="3">Total komitmen</td><td class="r">${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}</td></tr></tbody></table>`
-    :`<p class="note">Tidak ada komitmen yang belum terbayar.</p>`}
+    <h2>${T.commitments}</h2>
+    ${unpaid.length?`<table><thead><tr><th>${T.name}</th><th>${T.category}</th><th>${T.due}</th><th class="r">${T.estimate}</th></tr></thead>
+    <tbody>${unpaid.map(r=>`<tr><td>${esc(r.nama)}</td><td>${esc(catName(r.kategori))}</td><td>${dateName(r.tanggal,lang)}</td><td class="r">${rp(r.estimasi)}</td></tr>`).join("")}
+    <tr class="total"><td colspan="3">${T.totalCommit}</td><td class="r">${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}</td></tr></tbody></table>`
+    :`<p class="note">${T.noCommit}</p>`}
 
-    <h2>Posisi portofolio</h2>
-    ${state.inv.length?`<table><thead><tr><th>Instrumen</th><th class="r">Modal</th><th class="r">Nilai sekarang</th><th class="r">Imbal hasil</th></tr></thead>
+    <h2>${T.portfolio}</h2>
+    ${state.inv.length?`<table><thead><tr><th>${T.instrument}</th><th class="r">${T.capital}</th><th class="r">${T.value}</th><th class="r">${T.ret}</th></tr></thead>
     <tbody>${state.inv.map(i=>`<tr><td>${esc(i.nama)}</td><td class="r">${rp(i.modal)}</td><td class="r">${rp(i.nilaiSekarang)}</td><td class="r">${rpSigned(i.nilaiSekarang-i.modal)}</td></tr>`).join("")}
-    <tr class="total"><td>Total portofolio</td><td class="r">${rp(modal)}</td><td class="r">${rp(nilai)}</td><td class="r">${rpSigned(nilai-modal)} (${modal?((nilai-modal)/modal*100).toFixed(1):"0.0"}%)</td></tr></tbody></table>`
-    :`<p class="note">Belum ada instrumen portofolio tercatat.</p>`}
+    <tr class="total"><td>${T.totalPort}</td><td class="r">${rp(modal)}</td><td class="r">${rp(nilai)}</td><td class="r">${rpSigned(nilai-modal)} (${modal?((nilai-modal)/modal*100).toFixed(1):"0.0"}%)</td></tr></tbody></table>`
+    :`<p class="note">${T.noPort}</p>`}
 
-    <h2>Rincian transaksi ${monthName(state.period)}</h2>
-    ${txs.length?`<table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th class="r">Pemasukan</th><th class="r">Pengeluaran</th></tr></thead>
-    <tbody>${txs.map(x=>`<tr><td>${dateName(x.tanggal)}</td><td>${esc(x.keterangan||"-")}</td><td>${esc(x.kategori)}</td>
+    <h2>${T.detail(monthName(state.period,lang))}</h2>
+    ${txs.length?`<table><thead><tr><th>${T.date}</th><th>${T.note}</th><th>${T.category}</th><th class="r">${T.incomeCol}</th><th class="r">${T.expenseCol}</th></tr></thead>
+    <tbody>${txs.map(x=>`<tr><td>${dateName(x.tanggal,lang)}</td><td>${esc(x.keterangan||"-")}</td><td>${esc(catName(x.kategori))}</td>
       <td class="r">${x.jenis==="pemasukan"?rp(x.jumlah):"-"}</td>
       <td class="r">${x.jenis==="pengeluaran"?rp(x.jumlah):"-"}</td></tr>`).join("")}
-    <tr class="total"><td colspan="3">Total periode</td><td class="r">${rp(t.masuk)}</td><td class="r">${rp(t.keluar)}</td></tr></tbody></table>`
-    :`<p class="note">Tidak ada transaksi pada periode ini.</p>`}
+    <tr class="total"><td colspan="3">${T.totalPeriod}</td><td class="r">${rp(t.masuk)}</td><td class="r">${rp(t.keluar)}</td></tr></tbody></table>`
+    :`<p class="note">${T.noTx}</p>`}
 
     <div class="rep-sign">
-      <div><p>Disusun oleh</p><div class="line">GamMenkeu</div></div>
-      <div><p>Pemilik buku kas</p><div class="line">${esc(account)}</div></div>
+      <div><p>${T.prepared}</p><div class="line">GamMenkeu</div></div>
+      <div><p>${T.owner}</p><div class="line">${esc(account)}</div></div>
     </div>
-    <div class="rep-foot"><span>Dokumen ini dihasilkan otomatis dari buku kas GamMenkeu.</span>
-      <span>${monthName(state.period)} · ${printed}</span></div>
+    <div class="rep-foot"><span>${T.foot}</span>
+      <span>${monthName(state.period,lang)} · ${printed}</span></div>
   </div>`;
 }
-$("#print-report").addEventListener("click",()=>{buildReport();setTimeout(()=>window.print(),80)});
+$("#print-report").addEventListener("click",()=>{
+  const d=$("#report-lang-dialog");
+  if(typeof d.showModal==="function")d.showModal();
+  else{buildReport(state.lang);setTimeout(()=>window.print(),80)}
+});
+document.addEventListener("click",e=>{
+  const rl=e.target.closest("[data-report-lang]");
+  if(rl){$("#report-lang-dialog").close();buildReport(rl.dataset.reportLang);
+    setTimeout(()=>window.print(),80);return}
+  if(e.target.closest("#report-lang-cancel")){$("#report-lang-dialog").close();return}
+  const lg=e.target.closest("[data-lang]");
+  if(lg){setLang(lg.dataset.lang);return}
+  if(e.target.closest("#lang-top")){setLang(state.lang==="en"?"id":"en");return}
+});
 
 $("#mutasi-file").addEventListener("change",async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
