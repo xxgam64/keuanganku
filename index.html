@@ -312,6 +312,23 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
 .lang-seg button[aria-pressed="true"]{background:var(--on-rail);color:var(--rail)}
 dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
 #print-sheet{display:none}
+.tx-row.selected{background:var(--surface-2)}
+.tx-row.selectable{grid-template-columns:28px 110px minmax(0,1fr) auto auto}
+@media (max-width:760px){.tx-row.selectable{grid-template-columns:28px minmax(0,1fr) auto}
+  .tx-row.selectable .date{grid-column:2/-1}}
+.tx-check{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.select-all{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px;cursor:pointer}
+.select-all input{width:22px;height:22px;accent-color:var(--accent)}
+.calc-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:60;
+  display:flex;gap:22px;align-items:center;background:var(--rail);color:var(--on-rail);
+  border-radius:var(--radius);padding:14px 20px;box-shadow:0 18px 44px rgba(42,22,29,.32);
+  max-width:min(920px,calc(100vw - 24px));flex-wrap:wrap;justify-content:center;
+  animation:calc-in .25s ease both}
+@keyframes calc-in{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+.calc-bar .cap{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.calc-bar strong{font-size:17px}
+@media (max-width:760px){.calc-bar{bottom:calc(84px + env(safe-area-inset-bottom));gap:12px 16px;padding:12px 14px}
+  .calc-bar strong{font-size:15px}}
 @page{size:A4;margin:18mm 16mm 20mm;
   @bottom-left{content:"GamMenkeu · Laporan keuangan";font:11px "Plus Jakarta Sans",sans-serif;color:#7a5560}
   @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:11px "Plus Jakarta Sans",sans-serif;color:#7a5560}}
@@ -485,7 +502,7 @@ const state={
     :"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
   chatBusy:false,
   user:null,guest:localStorage.getItem("gammenkeu_demo_mode")==="true",
-  authMode:"login",authBusy:false,lang:localStorage.getItem("gammenkeu_lang")||"id"
+  authMode:"login",authBusy:false,selectedTx:[],lang:localStorage.getItem("gammenkeu_lang")||"id"
 };
 
 const NAV=[
@@ -615,7 +632,10 @@ const I18N=[
 ["tagihan mendekati jatuh tempo","bills due soon"],
 ["Mode tamu aktif. Data tersimpan di perangkat ini.","Guest mode on. Data is stored on this device."],
 ["Transaksi tersimpan.","Transaction saved."],["Instrumen tersimpan.","Instrument saved."],
-["Komitmen tersimpan.","Commitment saved."],["Catatan dihapus.","Record deleted."],["Lakukan rebalancing berkala setiap 6 bulan untuk mengunci keuntungan saham pertumbuhan ke instrumen yang lebih stabil.","Rebalance every 6 months to lock growth equity gains into more stable instruments."],["Jaga porsi pasar uang minimal 50% untuk dana darurat dan kebutuhan likuiditas mendadak. Evaluasi kupon obligasi setiap semester.","Keep at least 50% in money market for emergency funds and sudden liquidity needs. Review bond coupons every semester."],["Pertahankan 45% saham untuk menangkap momentum pertumbuhan pasar dan 35% obligasi untuk bantalan arus kas kupon berkala. Sisakan 12% kas likuid untuk peluang saat harga saham terkoreksi.","Keep 45% equities for market growth momentum and 35% bonds for regular coupon cash flow. Keep 12% liquid cash for opportunities when prices correct."],
+["Komitmen tersimpan.","Commitment saved."],["Catatan dihapus.","Record deleted."],
+["item terpilih","items selected"],["Rata-rata","Average"],["Bersihkan pilihan","Clear selection"],
+["Pilih semua · Centang transaksi untuk menghitung totalnya","Select all · Tick transactions to total them"],
+["Kalkulator pilihan","Selection calculator"],["Pilih transaksi","Select transaction"],["Lakukan rebalancing berkala setiap 6 bulan untuk mengunci keuntungan saham pertumbuhan ke instrumen yang lebih stabil.","Rebalance every 6 months to lock growth equity gains into more stable instruments."],["Jaga porsi pasar uang minimal 50% untuk dana darurat dan kebutuhan likuiditas mendadak. Evaluasi kupon obligasi setiap semester.","Keep at least 50% in money market for emergency funds and sudden liquidity needs. Review bond coupons every semester."],["Pertahankan 45% saham untuk menangkap momentum pertumbuhan pasar dan 35% obligasi untuk bantalan arus kas kupon berkala. Sisakan 12% kas likuid untuk peluang saat harga saham terkoreksi.","Keep 45% equities for market growth momentum and 35% bonds for regular coupon cash flow. Keep 12% liquid cash for opportunities when prices correct."],
 ["Periode","Period"],["Total saldo bersih","Total net balance"],
 ["Selisih pemasukan dan pengeluaran periode ini.","Difference between income and expenses this period."],
 ["catatan masuk","income records"],["catatan keluar","expense records"],
@@ -772,7 +792,7 @@ ko:{
 "Belanja":"쇼핑","Hiburan":"여가","Langganan":"구독","Kesehatan":"건강","Pendidikan":"교육",
 "Self Reward":"자기 보상","Tabungan/Investasi":"저축/투자","Periode":"기간",
 "Pemasukan Rp":"수입 Rp","Pengeluaran Rp":"지출 Rp","Saldo bersih Rp":"순잔액 Rp","tagihan mendekati jatuh tempo":"개 청구서 납기 임박",
-"Saldoku berapa bulan ini?":"이번 달 잔액이 얼마인가요?","Pengeluaran terbesarku apa?":"가장 큰 지출은 무엇인가요?",
+"item terpilih":"개 항목 선택됨","Rata-rata":"평균","Bersihkan pilihan":"선택 지우기","Pilih semua · Centang transaksi untuk menghitung totalnya":"전체 선택 · 거래를 체크해 합계 계산","Saldoku berapa bulan ini?":"이번 달 잔액이 얼마인가요?","Pengeluaran terbesarku apa?":"가장 큰 지출은 무엇인가요?",
 "Evaluasi 50/30/20-ku gimana?":"내 50/30/20 평가는 어떤가요?","Bandingkan dengan bulan lalu":"지난달과 비교",
 "Tagihan terdekatku apa?":"가장 가까운 청구서는 무엇인가요?","Portofolioku gimana?":"내 포트폴리오는 어떤가요?",
 "Kasih saran hemat":"절약 팁 주세요","Masuk Rp":"입금 Rp","Keluar Rp":"출금 Rp"
@@ -843,7 +863,7 @@ zh:{
 "Belanja":"购物","Hiburan":"娱乐","Langganan":"订阅","Kesehatan":"健康","Pendidikan":"教育",
 "Self Reward":"自我奖励","Tabungan/Investasi":"储蓄/投资","Periode":"期间",
 "Pemasukan Rp":"收入 Rp","Pengeluaran Rp":"支出 Rp","Saldo bersih Rp":"净余额 Rp","tagihan mendekati jatuh tempo":"张账单即将到期",
-"Saldoku berapa bulan ini?":"我这个月的余额是多少？","Pengeluaran terbesarku apa?":"我最大的支出是什么？",
+"item terpilih":"项已选","Rata-rata":"平均","Bersihkan pilihan":"清除选择","Pilih semua · Centang transaksi untuk menghitung totalnya":"全选 · 勾选交易计算总额","Saldoku berapa bulan ini?":"我这个月的余额是多少？","Pengeluaran terbesarku apa?":"我最大的支出是什么？",
 "Evaluasi 50/30/20-ku gimana?":"我的 50/30/20 评估如何？","Bandingkan dengan bulan lalu":"与上个月比较",
 "Tagihan terdekatku apa?":"我最近的账单是什么？","Portofolioku gimana?":"我的投资组合如何？",
 "Kasih saran hemat":"给我省钱建议","Masuk Rp":"收入 Rp","Keluar Rp":"支出 Rp"
@@ -914,7 +934,7 @@ ja:{
 "Belanja":"買い物","Hiburan":"娯楽","Langganan":"サブスク","Kesehatan":"健康","Pendidikan":"教育",
 "Self Reward":"自分へのご褒美","Tabungan/Investasi":"貯蓄/投資","Periode":"期間",
 "Pemasukan Rp":"収入 Rp","Pengeluaran Rp":"支出 Rp","Saldo bersih Rp":"純残高 Rp","tagihan mendekati jatuh tempo":"件の請求が期限間近",
-"Saldoku berapa bulan ini?":"今月の残高はいくらですか？","Pengeluaran terbesarku apa?":"最大の支出は何ですか？",
+"item terpilih":"件選択中","Rata-rata":"平均","Bersihkan pilihan":"選択をクリア","Pilih semua · Centang transaksi untuk menghitung totalnya":"すべて選択 · 取引にチェックして合計","Saldoku berapa bulan ini?":"今月の残高はいくらですか？","Pengeluaran terbesarku apa?":"最大の支出は何ですか？",
 "Evaluasi 50/30/20-ku gimana?":"私の50/30/20評価はどうですか？","Bandingkan dengan bulan lalu":"先月と比較",
 "Tagihan terdekatku apa?":"最も近い請求は何ですか？","Portofolioku gimana?":"私のポートフォリオはどうですか？",
 "Kasih saran hemat":"節約のコツをください","Masuk Rp":"入金 Rp","Keluar Rp":"出金 Rp"
@@ -985,7 +1005,7 @@ ms:{
 "Belanja":"Membeli-belah","Hiburan":"Hiburan","Langganan":"Langganan","Kesehatan":"Kesihatan","Pendidikan":"Pendidikan",
 "Self Reward":"Ganjaran diri","Tabungan/Investasi":"Simpanan/Pelaburan","Periode":"Tempoh",
 "Pemasukan Rp":"Pendapatan Rp","Pengeluaran Rp":"Perbelanjaan Rp","Saldo bersih Rp":"Baki bersih Rp","tagihan mendekati jatuh tempo":"bil hampir matang",
-"Saldoku berapa bulan ini?":"Berapa baki saya bulan ini?","Pengeluaran terbesarku apa?":"Apakah perbelanjaan terbesar saya?",
+"item terpilih":"item dipilih","Rata-rata":"Purata","Bersihkan pilihan":"Kosongkan pilihan","Pilih semua · Centang transaksi untuk menghitung totalnya":"Pilih semua · Tandakan transaksi untuk jumlahkan","Saldoku berapa bulan ini?":"Berapa baki saya bulan ini?","Pengeluaran terbesarku apa?":"Apakah perbelanjaan terbesar saya?",
 "Evaluasi 50/30/20-ku gimana?":"Bagaimana penilaian 50/30/20 saya?","Bandingkan dengan bulan lalu":"Bandingkan dengan bulan lepas",
 "Tagihan terdekatku apa?":"Apakah bil terdekat saya?","Portofolioku gimana?":"Bagaimana portfolio saya?",
 "Kasih saran hemat":"Beri tip berjimat","Masuk Rp":"Masuk Rp","Keluar Rp":"Keluar Rp"
@@ -1072,9 +1092,12 @@ function masthead(title,standfirst){
 function emptyState(title,text,action){
   return `<div class="empty"><h3>${title}</h3><p>${text}</p>${action||""}</div>`;
 }
-function txRow(t,del=true){
+function txRow(t,del=true,selectable=false){
   const masuk=t.jenis==="pemasukan";
-  return `<div class="tx-row">
+  const checked=state.selectedTx.includes(t.id);
+  return `<div class="tx-row${selectable?" selectable":""}${checked?" selected":""}">
+    ${selectable?`<input type="checkbox" class="tx-check" data-select-tx="${t.id}" ${checked?"checked":""}
+      aria-label="Pilih transaksi ${esc(t.kategori)} ${rp(t.jumlah)}">`:""}
     <span class="date">${dateName(t.tanggal)}</span>
     <span><span class="cat">${esc(t.kategori)}</span>${t.keterangan?`<br><span class="note">${esc(t.keterangan)}</span>`:""}</span>
     <span class="amt num ${masuk?"in":"out"}">${masuk?"+":"-"} ${rp(t.jumlah)}</span>
@@ -1142,6 +1165,18 @@ function viewDashboard(){
         <dt>Target</dt><dd class="num">${rp(target)}</dd>
         <dt>Selisih</dt><dd class="num">${rpSigned(target-r.real)}</dd></dl></article>`}).join("")}
     </div>
+    ${(()=>{const sel=state.tx.filter(t=>state.selectedTx.includes(t.id));
+      if(!sel.length)return "";
+      const masuk=sel.filter(t=>t.jenis==="pemasukan").reduce((a,t)=>a+Number(t.jumlah||0),0);
+      const keluar=sel.filter(t=>t.jenis==="pengeluaran").reduce((a,t)=>a+Number(t.jumlah||0),0);
+      return `<div class="calc-bar" role="status" aria-label="Kalkulator pilihan">
+        <div><span class="cap">${sel.length} item terpilih</span>
+          <strong class="num">${rpSigned(masuk-keluar)}</strong></div>
+        <div><span class="cap">Pemasukan</span><strong class="num">+ ${rp(masuk)}</strong></div>
+        <div><span class="cap">Pengeluaran</span><strong class="num">- ${rp(keluar)}</strong></div>
+        <div><span class="cap">Rata-rata</span><strong class="num">${rp((masuk+keluar)/sel.length)}</strong></div>
+        <button class="btn btn-rail btn-small" type="button" id="clear-selection">Bersihkan pilihan</button>
+      </div>`})()}
   </section>`;
 }
 </script>
@@ -1201,11 +1236,26 @@ function viewTransaksi(){
           <div class="field"><label for="filter-search">Cari</label>
             <input type="search" id="filter-search" placeholder="Kategori atau catatan" value="${esc(state.search)}"></div>
         </div>
-        ${list.length?list.map(t=>txRow(t)).join("")
+        ${list.length?`<label class="select-all"><input type="checkbox" id="select-all-tx"
+          ${list.every(t=>state.selectedTx.includes(t.id))?"checked":""}>
+          Pilih semua · Centang transaksi untuk menghitung totalnya</label>`
+        +list.map(t=>txRow(t,true,true)).join("")
           :emptyState("Tidak ada catatan yang cocok","Ubah filter atau periode, atau catat transaksi baru di formulir sebelah.",
             `<button class="btn btn-ghost btn-small" type="button" id="reset-filter">Reset filter</button>`)}
       </div>
     </div>
+    ${(()=>{const sel=state.tx.filter(t=>state.selectedTx.includes(t.id));
+      if(!sel.length)return "";
+      const masuk=sel.filter(t=>t.jenis==="pemasukan").reduce((a,t)=>a+Number(t.jumlah||0),0);
+      const keluar=sel.filter(t=>t.jenis==="pengeluaran").reduce((a,t)=>a+Number(t.jumlah||0),0);
+      return `<div class="calc-bar" role="status" aria-label="Kalkulator pilihan">
+        <div><span class="cap">${sel.length} item terpilih</span>
+          <strong class="num">${rpSigned(masuk-keluar)}</strong></div>
+        <div><span class="cap">Pemasukan</span><strong class="num">+ ${rp(masuk)}</strong></div>
+        <div><span class="cap">Pengeluaran</span><strong class="num">- ${rp(keluar)}</strong></div>
+        <div><span class="cap">Rata-rata</span><strong class="num">${rp((masuk+keluar)/sel.length)}</strong></div>
+        <button class="btn btn-rail btn-small" type="button" id="clear-selection">Bersihkan pilihan</button>
+      </div>`})()}
   </section>`;
 }
 
@@ -2192,8 +2242,24 @@ $("#print-report").addEventListener("click",()=>{
   if(typeof d.showModal==="function")d.showModal();
   else{buildReport(state.lang);setTimeout(()=>window.print(),80)}
 });
-document.addEventListener("change",e=>{if(e.target.id==="lang-top")setLang(e.target.value)});
+document.addEventListener("change",e=>{
+  if(e.target.id==="lang-top")setLang(e.target.value);
+  const cb=e.target.closest("[data-select-tx]");
+  if(cb){
+    const id=cb.dataset.selectTx;
+    state.selectedTx=cb.checked?[...new Set([...state.selectedTx,id])]
+      :state.selectedTx.filter(x=>x!==id);
+    render();return;
+  }
+  if(e.target.id==="select-all-tx"){
+    const ids=filteredTx().map(t=>t.id);
+    state.selectedTx=e.target.checked?[...new Set([...state.selectedTx,...ids])]
+      :state.selectedTx.filter(id=>!ids.includes(id));
+    render();
+  }
+});
 document.addEventListener("click",e=>{
+  if(e.target.closest("#clear-selection")){state.selectedTx=[];render();return}
   const rl=e.target.closest("[data-report-lang]");
   if(rl){$("#report-lang-dialog").close();buildReport(rl.dataset.reportLang);
     setTimeout(()=>window.print(),80);return}
