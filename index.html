@@ -410,7 +410,7 @@ const state={
   risk:localStorage.getItem("gammenkeu_risk_profile")||"moderat",
   filterJenis:"semua",filterKategori:"semua",search:"",
   formJenis:"pengeluaran",editInvId:null,
-  chat:[{role:"model",content:"Halo, aku Muse. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
+  chat:[{role:"model",content:"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
   chatBusy:false,
   user:null,guest:localStorage.getItem("gammenkeu_demo_mode")==="true",
   authMode:"login",authBusy:false
@@ -422,7 +422,7 @@ const NAV=[
   {id:"histori",label:"Histori",icon:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 7v5l3 3"/>'},
   {id:"investasi",label:"Portofolio",icon:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'},
   {id:"rencana",label:"Rencana",icon:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-4"/>'},
-  {id:"aiChat",label:"Tanya Muse",icon:'<path d="M4 5h16v11H9l-5 4z"/>'}
+  {id:"aiChat",label:"Tanya GAM",icon:'<path d="M4 5h16v11H9l-5 4z"/>'}
 ];
 const icon=paths=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const trashIcon=icon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>');
@@ -458,7 +458,7 @@ function renderNav(){
     ${icon(n.icon)}<span>${n.label}</span>${n.id==="rencana"&&badge?`<span class="badge" title="Tagihan mendekati jatuh tempo">${badge}</span>`:""}</button>`).join("");
   $("#rail-nav").innerHTML=html;
   $("#bottom-nav").innerHTML=NAV.map(n=>`<button type="button" data-nav="${n.id}" ${state.view===n.id?'aria-current="page"':""}>
-    ${icon(n.icon)}<span>${n.label.replace("Tanya Muse","Muse")}</span></button>`).join("");
+    ${icon(n.icon)}<span>${n.label.replace("Tanya GAM","GAM")}</span></button>`).join("");
   $("#access-status").textContent=state.user
     ?state.user.email+" · tersinkron ke akun Anda."
     :state.guest?"Pengguna tamu. Penyimpanan lokal di perangkat ini."
@@ -842,12 +842,12 @@ function museAnswer(raw){
   const noData=!t.list.length;
 
   if(/\b(halo|hai|hei|hello|pagi|siang|sore|malam)\b/.test(q)&&q.length<40)
-    return "Halo. Aku Muse, aku membaca buku kasmu langsung dari halaman ini. "+
+    return "Halo. Aku GAM, aku membaca buku kasmu langsung dari halaman ini. "+
       (noData?`Periode ${period} masih kosong. Catat transaksi pertamamu, lalu tanya aku soal saldo, pengeluaran terbesar, atau evaluasi 50/30/20.`
       :`Bulan ${period} saldomu ${rpSigned(t.net)} dari pemasukan ${rp(t.masuk)} dan pengeluaran ${rp(t.keluar)}. Mau kubedah yang mana dulu?`);
 
   if(/siapa|kamu siapa|namamu/.test(q))
-    return "Aku Muse, asistenmu di GamMenkeu. Aku menganalisis catatan yang sudah kamu simpan di sini: arus kas, kategori pengeluaran, anggaran 50/30/20, tagihan, dan portofolio. Semua hitungan dari datamu sendiri, bukan tebakan.";
+    return "Aku GAM, asistenmu di GamMenkeu. Aku menganalisis catatan yang sudah kamu simpan di sini: arus kas, kategori pengeluaran, anggaran 50/30/20, tagihan, dan portofolio. Semua hitungan dari datamu sendiri, bukan tebakan.";
 
   const catHit=[...CAT_OUT,...CAT_IN].find(c=>q.includes(c.toLowerCase()));
   if(catHit&&/(berapa|total|pengeluaran|pemasukan|habis|keluar)/.test(q)){
@@ -977,7 +977,7 @@ function museAnswer(raw){
 }
 function viewChat(){
   return `<section class="view active rise" id="view-aiChat">
-    ${masthead("Tanya Muse","Aku membaca buku kasmu dan menjawab dari angka yang kamu catat sendiri. Saldo, kategori, 50/30/20, tagihan, portofolio.")}
+    ${masthead("Tanya GAM","Aku membaca buku kasmu dan menjawab dari angka yang kamu catat sendiri. Saldo, kategori, 50/30/20, tagihan, portofolio.")}
     <div class="filters" role="group" aria-label="Pertanyaan cepat">
       ${["Saldoku berapa bulan ini?","Pengeluaran terbesarku apa?",
          "Evaluasi 50/30/20-ku gimana?","Bandingkan dengan bulan lalu",
@@ -987,12 +987,12 @@ function viewChat(){
     </div>
     <div class="chat-log" id="chat-log" aria-live="polite">
       ${state.chat.map(m=>`<div class="bubble ${m.role==="user"?"user":""}">
-        <p class="who">${m.role==="user"?"Anda":"Muse"}</p>${esc(m.content)}</div>`).join("")}
-      ${state.chatBusy?`<div class="bubble"><p class="who">Muse</p>Lagi membaca buku kasmu.</div>`:""}
+        <p class="who">${m.role==="user"?"Anda":"GAM"}</p>${esc(m.content)}</div>`).join("")}
+      ${state.chatBusy?`<div class="bubble"><p class="who">GAM</p>Lagi membaca buku kasmu.</div>`:""}
     </div>
     <form class="chat-form" id="chat-form">
-      <label class="sr-only" for="chat-input">Tanya Muse soal keuanganmu</label>
-      <input type="text" id="chat-input" placeholder="Tanya Muse, contoh: pengeluaran terbesarku apa?" autocomplete="off" ${state.chatBusy?"disabled":""}>
+      <label class="sr-only" for="chat-input">Tanya GAM soal keuanganmu</label>
+      <input type="text" id="chat-input" placeholder="Tanya GAM, contoh: pengeluaran terbesarku apa?" autocomplete="off" ${state.chatBusy?"disabled":""}>
       <button class="btn btn-accent" type="submit" ${state.chatBusy?"disabled":""}>Kirim</button>
     </form>
   </section>`;
