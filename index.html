@@ -339,7 +339,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
     <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
     <div id="views"></div>
     <footer class="no-print" style="margin-top:64px;color:var(--muted);font-size:14px">
-      <p>GamMenkeu. Angka di halaman ini berasal dari catatan Anda sendiri, bukan data contoh, kecuali Anda memuat contoh dari keadaan kosong.</p>
+      <p>GamMenkeu. Angka di halaman ini berasal dari catatan Anda sendiri.</p>
       <p class="footer-word" id="footer-word" aria-hidden="true">GamMenkeu</p>
     </footer>
   </main>
@@ -531,9 +531,9 @@ function viewDashboard(){
         ${cats.length?cats.map(c=>`<div class="cat-row">
           <span class="name">${esc(c.name)}</span><span class="val num">${rp(c.value)} · ${c.pct.toFixed(1)}%</span>
           <span class="bar"><i style="width:${c.pct}%;background:${c.color}"></i></span></div>`).join("")
-        :emptyState("Belum ada pengeluaran","Belum ada pengeluaran yang tercatat pada periode ini. Catat transaksi pertama, atau muat data contoh untuk melihat tampilannya.",
+        :emptyState("Belum ada pengeluaran","Belum ada pengeluaran yang tercatat pada periode ini. Catat transaksi pertama untuk mulai melihat komposisinya.",
           `<button class="btn btn-accent btn-small" type="button" data-quick="pengeluaran">Catat pengeluaran</button>
-           <button class="btn btn-ghost btn-small" type="button" id="load-sample">Muat data contoh</button>`)}
+`)}
       </div>
       <div>
         <div class="section-head"><h2>Transaksi terbaru</h2><p>Lima aktivitas terakhir pada periode terpilih.</p></div>
@@ -994,21 +994,6 @@ $("#confirm-cancel").addEventListener("click",()=>{$("#confirm-dialog").close();
 $("#confirm-ok").addEventListener("click",()=>{$("#confirm-dialog").close();
   if(pendingDelete)pendingDelete();pendingDelete=null});
 
-function loadSample(){
-  const m=state.period;const d=day=>m+"-"+String(day).padStart(2,"0");
-  state.tx.push(
-    {id:uid(),jenis:"pemasukan",tanggal:d(1),kategori:"Gaji",jumlah:6500000,keterangan:"Contoh, gaji bulanan"},
-    {id:uid(),jenis:"pemasukan",tanggal:d(9),kategori:"Usaha",jumlah:850000,keterangan:"Contoh, pendapatan usaha"},
-    {id:uid(),jenis:"pengeluaran",tanggal:d(2),kategori:"Tempat Tinggal",jumlah:1500000,keterangan:"Contoh, kos bulanan"},
-    {id:uid(),jenis:"pengeluaran",tanggal:d(4),kategori:"Makanan",jumlah:920000,keterangan:"Contoh, belanja dapur"},
-    {id:uid(),jenis:"pengeluaran",tanggal:d(6),kategori:"Transportasi",jumlah:420000,keterangan:"Contoh, BBM dan parkir"},
-    {id:uid(),jenis:"pengeluaran",tanggal:d(8),kategori:"Tagihan",jumlah:380000,keterangan:"Contoh, internet dan listrik"},
-    {id:uid(),jenis:"pengeluaran",tanggal:d(11),kategori:"Nongkrong",jumlah:260000,keterangan:"Contoh, kafe"},
-    {id:uid(),jenis:"pengeluaran",tanggal:d(13),kategori:"Belanja",jumlah:540000,keterangan:"Contoh, kebutuhan pribadi"},
-    {id:uid(),jenis:"pengeluaran",tanggal:d(15),kategori:"Tabungan/Investasi",jumlah:1200000,keterangan:"Contoh, alokasi investasi"}
-  );
-  save();render();toast("Data contoh dimuat. Hapus kapan pun dari buku kas.");
-}
 
 document.addEventListener("click",async e=>{
   if(e.target.closest("#auth-guest")){enterGuest();return}
@@ -1024,7 +1009,6 @@ document.addEventListener("click",async e=>{
     return}
   const nav=e.target.closest("[data-nav]");if(nav){go(nav.dataset.nav);return}
   const quick=e.target.closest("[data-quick]");if(quick){quickEntry(quick.dataset.quick);return}
-  if(e.target.closest("#load-sample")){loadSample();return}
   const seg=e.target.closest("[data-jenis]");if(seg){state.formJenis=seg.dataset.jenis;render();return}
   const fj=e.target.closest("[data-filter-jenis]");if(fj){state.filterJenis=fj.dataset.filterJenis;render();return}
   if(e.target.closest("#reset-filter")){state.filterJenis="semua";state.filterKategori="semua";state.search="";render();return}
