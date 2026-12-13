@@ -237,7 +237,15 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
   .bottom-nav button{border:0;background:transparent;color:var(--on-rail-muted);min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;border-radius:var(--radius);padding:4px 2px}
   .bottom-nav button svg{width:21px;height:21px}
   .bottom-nav button[aria-current="page"]{background:var(--on-rail);color:var(--rail)}
-  .topbar .btn{flex:1}
+  .topbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+  .topbar .field{grid-column:1/-1}
+  .topbar .spacer{display:none}
+  .topbar .btn,.topbar select{width:100%;min-width:0;min-height:48px;padding:10px 8px;
+    font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar [data-quick]{grid-column:1/-1}
+  .masthead h1{font-size:clamp(40px,12vw,56px)}
+  .tile-saldo .big{font-size:clamp(44px,13vw,64px)}
+  .bottom-nav button{font-size:10.5px;white-space:nowrap;overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
