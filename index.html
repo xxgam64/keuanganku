@@ -297,12 +297,43 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
   .auth-brand h2{display:none}
   .auth-brand p{font-size:15px}
 }
+#print-sheet{display:none}
+@page{size:A4;margin:18mm 16mm 20mm;
+  @bottom-left{content:"GamMenkeu · Laporan keuangan";font:11px "Plus Jakarta Sans",sans-serif;color:#7a5560}
+  @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:11px "Plus Jakarta Sans",sans-serif;color:#7a5560}}
 @media print{
-  .rail,.bottom-nav,.topbar,.ticker,.no-print{display:none!important}
-  .shell{grid-template-columns:1fr}
-  main{padding:0}
-  .view{display:none!important}
-  #view-dashboard{display:block!important}
+  body{background:#fff;color:#2a161d;font-size:13px}
+  .shell,.bottom-nav,.auth-overlay,.toast-wrap,.chart-tooltip,#scroll-progress{display:none!important}
+  #print-sheet{display:block}
+  .rep-head{display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:4px solid #713b4b;padding-bottom:14px;margin-bottom:8px}
+  .rep-head .brand{font-family:"Young Serif",Georgia,serif;font-size:34px;color:#713b4b;line-height:1}
+  .rep-head .brand small{display:block;font-family:"Plus Jakarta Sans",sans-serif;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a5560;margin-top:6px}
+  .rep-head .meta{text-align:right;font-size:12px;color:#7a5560;line-height:1.7}
+  .rep-title{font-family:"Young Serif",Georgia,serif;font-size:30px;margin:22px 0 4px}
+  .rep-sub{color:#7a5560;margin:0 0 20px}
+  .rep-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:26px}
+  .rep-kpi{border:1px solid #e3cdd2;border-top:4px solid #a65f70;padding:12px 14px}
+  .rep-kpi.dark{background:#713b4b;color:#f7eee5;border-color:#713b4b}
+  .rep-kpi span{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+  .rep-kpi strong{display:block;font-size:17px;margin-top:5px}
+  .rep h2{font-family:"Young Serif",Georgia,serif;font-size:19px;color:#713b4b;
+    border-bottom:1px solid #e3cdd2;padding-bottom:6px;margin:26px 0 12px;break-after:avoid}
+  .rep table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .rep th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:#7a5560;border-bottom:2px solid #713b4b;padding:7px 8px}
+  .rep td{padding:7px 8px;border-bottom:1px solid #f0e2e5;vertical-align:top}
+  .rep tr:nth-child(even) td{background:#faf3ec}
+  .rep .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rep tr.total td{font-weight:800;border-top:2px solid #713b4b;border-bottom:4px double #713b4b;background:#fff}
+  .rep .pos{color:#713b4b;font-weight:700}.rep .neg{color:#8e2f45;font-weight:700}
+  .rep .note{color:#7a5560;font-size:12px;margin-top:8px}
+  .rep-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:44px;break-inside:avoid}
+  .rep-sign p{margin:0 0 64px;color:#7a5560;font-size:12px}
+  .rep-sign .line{border-top:1px solid #2a161d;padding-top:6px;font-weight:700}
+  .rep-foot{margin-top:36px;border-top:1px solid #e3cdd2;padding-top:10px;
+    color:#7a5560;font-size:11px;display:flex;justify-content:space-between}
 }
 </style>
 </head>
@@ -344,6 +375,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
     </footer>
   </main>
 </div>
+<div id="print-sheet" aria-hidden="true"></div>
 <nav class="bottom-nav" aria-label="Navigasi utama" id="bottom-nav"></nav>
 <div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <div class="auth-brand">
@@ -1211,7 +1243,87 @@ $("#export-csv").addEventListener("click",()=>{
   a.download="gammenkeu-buku-kas.csv";a.click();URL.revokeObjectURL(a.href);
   toast("CSV buku kas diunduh.");
 });
-$("#print-report").addEventListener("click",()=>{go("dashboard");setTimeout(()=>window.print(),150)});
+function buildReport(){
+  const t=totals();const cats=catAlloc();
+  const keb=bucket(NEEDS),kei=bucket(WANTS),tab=bucket(SAVES);
+  const now=new Date();
+  const printed=now.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  const account=state.user?state.user.email:"Pengguna tamu";
+  const months=[...new Set(state.tx.map(x=>String(x.tanggal).slice(0,7)))].sort().slice(-6);
+  const unpaid=state.rec.filter(r=>!r.status)
+    .sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  const modal=state.inv.reduce((a,i)=>a+Number(i.modal||0),0);
+  const nilai=state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0);
+  const txs=[...t.list].sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  const pct=v=>t.masuk?(v/t.masuk*100).toFixed(1)+"%":"0.0%";
+  const status=v=>v>=0?`<span class="pos">Surplus</span>`:`<span class="neg">Defisit</span>`;
+  $("#print-sheet").innerHTML=`<div class="rep">
+    <div class="rep-head">
+      <div class="brand">GamMenkeu<small>Buku kas pribadi</small></div>
+      <div class="meta">Periode laporan<br><strong>${monthName(state.period)}</strong><br>
+        Dicetak ${printed}<br>Akun: ${esc(account)}</div>
+    </div>
+    <h1 class="rep-title">Laporan Keuangan Bulanan</h1>
+    <p class="rep-sub">Ringkasan arus kas, evaluasi anggaran, dan posisi keuangan periode ${monthName(state.period)}. Seluruh angka berasal dari catatan pengguna.</p>
+    <div class="rep-kpis">
+      <div class="rep-kpi dark"><span>Saldo bersih</span><strong>${rpSigned(t.net)}</strong></div>
+      <div class="rep-kpi"><span>Total pemasukan</span><strong>${rp(t.masuk)}</strong></div>
+      <div class="rep-kpi"><span>Total pengeluaran</span><strong>${rp(t.keluar)}</strong></div>
+      <div class="rep-kpi"><span>Rasio tabungan</span><strong>${t.rasio.toFixed(1)}%</strong></div>
+    </div>
+
+    <h2>Evaluasi anggaran 50/30/20</h2>
+    <table><thead><tr><th>Pos</th><th class="r">Aktual</th><th class="r">Target</th><th class="r">Porsi pemasukan</th><th class="r">Selisih</th></tr></thead>
+    <tbody>
+      <tr><td>Kebutuhan pokok (50%)</td><td class="r">${rp(keb)}</td><td class="r">${rp(t.masuk*.5)}</td><td class="r">${pct(keb)}</td><td class="r">${rpSigned(t.masuk*.5-keb)}</td></tr>
+      <tr><td>Keinginan (30%)</td><td class="r">${rp(kei)}</td><td class="r">${rp(t.masuk*.3)}</td><td class="r">${pct(kei)}</td><td class="r">${rpSigned(t.masuk*.3-kei)}</td></tr>
+      <tr><td>Tabungan dan investasi (20%)</td><td class="r">${rp(tab)}</td><td class="r">${rp(t.masuk*.2)}</td><td class="r">${pct(tab)}</td><td class="r">${rpSigned(tab-t.masuk*.2)}</td></tr>
+    </tbody></table>
+    <p class="note">${kei>t.masuk*.3?"Pos keinginan melewati target 30% dan menjadi prioritas penyesuaian bulan berikutnya."
+      :tab<t.masuk*.2?"Pos tabungan dan investasi belum mencapai target 20% pemasukan."
+      :"Proporsi anggaran periode ini berada dalam batas yang sehat."}</p>
+
+    <h2>Pengeluaran per kategori</h2>
+    ${cats.length?`<table><thead><tr><th>Kategori</th><th class="r">Jumlah</th><th class="r">Porsi pengeluaran</th></tr></thead>
+    <tbody>${cats.map(c=>`<tr><td>${esc(c.name)}</td><td class="r">${rp(c.value)}</td><td class="r">${c.pct.toFixed(1)}%</td></tr>`).join("")}
+    <tr class="total"><td>Total pengeluaran</td><td class="r">${rp(t.keluar)}</td><td class="r">100.0%</td></tr></tbody></table>`
+    :`<p class="note">Tidak ada pengeluaran tercatat pada periode ini.</p>`}
+
+    <h2>Komparasi enam periode terakhir</h2>
+    <table><thead><tr><th>Periode</th><th class="r">Pemasukan</th><th class="r">Pengeluaran</th><th class="r">Saldo bersih</th><th>Status</th></tr></thead>
+    <tbody>${months.map(m=>{const g=monthTotals(m);
+      return `<tr><td>${monthName(m)}</td><td class="r">${rp(g.masuk)}</td><td class="r">${rp(g.keluar)}</td><td class="r">${rpSigned(g.net)}</td><td>${status(g.net)}</td></tr>`}).join("")}
+    </tbody></table>
+
+    <h2>Komitmen dan rencana belum terbayar</h2>
+    ${unpaid.length?`<table><thead><tr><th>Nama</th><th>Kategori</th><th>Jatuh tempo</th><th class="r">Estimasi</th></tr></thead>
+    <tbody>${unpaid.map(r=>`<tr><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td>${dateName(r.tanggal)}</td><td class="r">${rp(r.estimasi)}</td></tr>`).join("")}
+    <tr class="total"><td colspan="3">Total komitmen</td><td class="r">${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}</td></tr></tbody></table>`
+    :`<p class="note">Tidak ada komitmen yang belum terbayar.</p>`}
+
+    <h2>Posisi portofolio</h2>
+    ${state.inv.length?`<table><thead><tr><th>Instrumen</th><th class="r">Modal</th><th class="r">Nilai sekarang</th><th class="r">Imbal hasil</th></tr></thead>
+    <tbody>${state.inv.map(i=>`<tr><td>${esc(i.nama)}</td><td class="r">${rp(i.modal)}</td><td class="r">${rp(i.nilaiSekarang)}</td><td class="r">${rpSigned(i.nilaiSekarang-i.modal)}</td></tr>`).join("")}
+    <tr class="total"><td>Total portofolio</td><td class="r">${rp(modal)}</td><td class="r">${rp(nilai)}</td><td class="r">${rpSigned(nilai-modal)} (${modal?((nilai-modal)/modal*100).toFixed(1):"0.0"}%)</td></tr></tbody></table>`
+    :`<p class="note">Belum ada instrumen portofolio tercatat.</p>`}
+
+    <h2>Rincian transaksi ${monthName(state.period)}</h2>
+    ${txs.length?`<table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th class="r">Pemasukan</th><th class="r">Pengeluaran</th></tr></thead>
+    <tbody>${txs.map(x=>`<tr><td>${dateName(x.tanggal)}</td><td>${esc(x.keterangan||"-")}</td><td>${esc(x.kategori)}</td>
+      <td class="r">${x.jenis==="pemasukan"?rp(x.jumlah):"-"}</td>
+      <td class="r">${x.jenis==="pengeluaran"?rp(x.jumlah):"-"}</td></tr>`).join("")}
+    <tr class="total"><td colspan="3">Total periode</td><td class="r">${rp(t.masuk)}</td><td class="r">${rp(t.keluar)}</td></tr></tbody></table>`
+    :`<p class="note">Tidak ada transaksi pada periode ini.</p>`}
+
+    <div class="rep-sign">
+      <div><p>Disusun oleh</p><div class="line">GamMenkeu</div></div>
+      <div><p>Pemilik buku kas</p><div class="line">${esc(account)}</div></div>
+    </div>
+    <div class="rep-foot"><span>Dokumen ini dihasilkan otomatis dari buku kas GamMenkeu.</span>
+      <span>${monthName(state.period)} · ${printed}</span></div>
+  </div>`;
+}
+$("#print-report").addEventListener("click",()=>{buildReport();setTimeout(()=>window.print(),80)});
 
 $("#mutasi-file").addEventListener("change",async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
