@@ -173,6 +173,17 @@ form.stack{display:flex;flex-direction:column;gap:16px}
 .chart-bars i{display:block;width:30px;border-radius:3px 3px 0 0;transition:height .7s ease}
 .chart-bars .in{background:var(--accent)}.chart-bars .out{background:var(--red)}
 .chart-col .lab{font-weight:700;font-size:14px;text-align:center}
+.chart-col{cursor:pointer;border-radius:var(--radius);padding:8px 4px;transition:background .18s ease}
+.chart-col:hover,.chart-col:focus-visible{background:var(--surface-2)}
+.chart-col:hover .chart-bars i{filter:brightness(1.12)}
+.chart-tooltip{position:fixed;z-index:95;background:var(--ink);color:var(--paper);border-radius:var(--radius);
+  padding:16px 18px;min-width:250px;pointer-events:none;opacity:0;transform:translate(-50%,calc(-100% - 14px)) scale(.96);
+  transition:opacity .16s ease,transform .16s ease;box-shadow:0 18px 44px rgba(42,22,29,.28)}
+.chart-tooltip.show{opacity:1;transform:translate(-50%,calc(-100% - 14px)) scale(1)}
+.chart-tooltip h3{font-size:22px;margin-bottom:10px}
+.chart-tooltip dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:0;font-size:14px}
+.chart-tooltip dt{opacity:.78}.chart-tooltip dd{margin:0;text-align:right;font-weight:800}
+.chart-tooltip .diff{border-top:1px solid rgba(247,238,229,.3);padding-top:8px;margin-top:4px}
 .legend{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 28px;font-weight:700;font-size:14px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}
 .gate{background:var(--rail);color:var(--on-rail);border-radius:var(--radius);padding:clamp(28px,5vw,56px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px}
@@ -620,11 +631,15 @@ function viewHistori(){
     ${months.length?`
     <div class="section-head"><h2>Tren komparasi bulanan</h2><p>Perbandingan pemasukan dan pengeluaran antar periode.</p></div>
     <div class="chart" role="img" aria-label="Diagram batang pemasukan dan pengeluaran per bulan">
-      ${months.map(m=>`<div class="chart-col">
+      ${months.map(m=>{const g=grup[m];const net=g.masuk-g.keluar;
+        return `<div class="chart-col" tabindex="0"
+          data-chart-month="${monthName(m)}" data-chart-in="${g.masuk}"
+          data-chart-out="${g.keluar}" data-chart-net="${net}"
+          aria-label="${monthName(m)}: pemasukan ${rp(g.masuk)}, pengeluaran ${rp(g.keluar)}, selisih ${rpSigned(net)}">
         <div class="chart-bars">
-          <i class="in" style="height:${Math.max(3,grup[m].masuk/max*210)}px" title="${monthName(m)} pemasukan ${rp(grup[m].masuk)}"></i>
-          <i class="out" style="height:${Math.max(3,grup[m].keluar/max*210)}px" title="${monthName(m)} pengeluaran ${rp(grup[m].keluar)}"></i>
-        </div><span class="lab">${monthName(m)}</span></div>`).join("")}
+          <i class="in" style="height:${Math.max(3,g.masuk/max*210)}px"></i>
+          <i class="out" style="height:${Math.max(3,g.keluar/max*210)}px"></i>
+        </div><span class="lab">${monthName(m)}</span></div>`}).join("")}
     </div>
     <p class="legend"><span><i style="background:var(--accent)"></i>Pemasukan</span>
       <span><i style="background:var(--red)"></i>Pengeluaran</span></p>
@@ -1217,6 +1232,45 @@ document.addEventListener("submit",e=>{
 });
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-pay-plan]"))confettiBurst();
+});
+
+/* Histori chart tooltip: pemasukan, pengeluaran, selisih */
+const chartTip=document.createElement("div");
+chartTip.className="chart-tooltip";chartTip.setAttribute("role","tooltip");
+document.body.appendChild(chartTip);
+function showChartTip(col,x,y){
+  const masuk=Number(col.dataset.chartIn),keluar=Number(col.dataset.chartOut),
+    net=Number(col.dataset.chartNet);
+  chartTip.innerHTML=`<h3>${esc(col.dataset.chartMonth)}</h3><dl>
+    <dt>Pemasukan</dt><dd class="num">${rp(masuk)}</dd>
+    <dt>Pengeluaran</dt><dd class="num">${rp(keluar)}</dd>
+    <dt class="diff">Selisih ${net>=0?"surplus":"defisit"}</dt>
+    <dd class="diff num">${rpSigned(net)}</dd></dl>`;
+  const cx=Math.min(Math.max(x,150),innerWidth-150);
+  chartTip.style.left=cx+"px";chartTip.style.top=Math.max(y,190)+"px";
+  chartTip.classList.add("show");
+}
+function hideChartTip(){chartTip.classList.remove("show")}
+document.addEventListener("mouseover",e=>{
+  const col=e.target.closest(".chart-col");
+  if(col)showChartTip(col,e.clientX,e.clientY);
+});
+document.addEventListener("mousemove",e=>{
+  const col=e.target.closest(".chart-col");
+  if(col)showChartTip(col,e.clientX,e.clientY);else hideChartTip();
+},{passive:true});
+document.addEventListener("focusin",e=>{
+  const col=e.target.closest(".chart-col");if(!col)return;
+  const r=col.getBoundingClientRect();
+  showChartTip(col,r.left+r.width/2,r.top);
+});
+document.addEventListener("focusout",e=>{
+  if(e.target.closest(".chart-col"))hideChartTip();
+});
+document.addEventListener("click",e=>{
+  const col=e.target.closest(".chart-col");if(!col)return;
+  const r=col.getBoundingClientRect();
+  showChartTip(col,r.left+r.width/2,r.top);
 });
 </script>
 <script type="module">
