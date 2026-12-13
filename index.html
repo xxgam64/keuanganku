@@ -2395,8 +2395,6 @@ $("#ocr-file").addEventListener("change",async e=>{
     if(r.date)$("#tx-date").value=r.date;
     const catSel=$("#tx-cat");
     if(catSel&&[...catSel.options].some(o=>o.value===r.category))catSel.value=r.category;
-    $("#tx-note").value=[r.merchant,...r.items.slice(0,2)].filter(Boolean).join(" · ").slice(0,120)
-      ||"Hasil pindai struk";
     if(status)status.textContent=r.total
       ?`Terbaca: ${r.merchant||"struk"} · total ${rp(r.total)} (${r.reason}) · kategori ${r.category} (${r.catReason})${r.date?" · tanggal "+dateName(r.date):""}. Periksa sebelum simpan.`
       :"Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.";
