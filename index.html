@@ -1182,6 +1182,7 @@ function viewTransaksi(){
           <button class="btn btn-ghost" type="button" id="mutasi-btn">Impor mutasi CSV</button>
           <p class="hint" style="margin:0">Format CSV: tanggal, jenis, kategori, jumlah, catatan. Jumlah negatif dibaca sebagai pengeluaran.</p>
           <p class="hint" id="ocr-status" style="margin:0" role="status"></p>
+          <div id="ocr-candidates" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
         </form>
       </div>
       <div>
@@ -2217,21 +2218,200 @@ $("#mutasi-file").addEventListener("change",async e=>{
   save();render();
   toast(added?added+" baris mutasi diimpor ke buku kas.":"Tidak ada baris valid. Periksa format CSV.");
 });
+/* Smart receipt OCR */
+const RECEIPT_BRANDS=[
+ [/indomaret|alfamart|alfamidi|lawson|circle k|superindo|hypermart|transmart|lotte mart|aeon|ranch market|farmers market/i,"Belanja"],
+ [/starbucks|kopi kenangan|janji jiwa|fore coffee|tomoro|excelso|animo|coffee|kafe|cafe/i,"Nongkrong"],
+ [/mcdonald|kfc|burger king|pizza hut|domino|hokben|richeese|solaria|bakmi|warteg|restoran|resto|ayam geprek|mie gacoan/i,"Makanan"],
+ [/pertamina|spbu|shell|bp akr|vivo energy|parkir|tol |jasa marga/i,"Transportasi"],
+ [/gojek|grab|gofood|grabfood|shopeefood|maxim|bluebird|taxi|taksi/i,"Transportasi"],
+ [/pln|telkom|indihome|biznet|first media|myrepublic|telkomsel|indosat|xl axiata|tri |smartfren|pdam/i,"Tagihan"],
+ [/apotek|kimia farma|halodoc|klinik|rumah sakit|hospital|guardian|watsons/i,"Kesehatan"],
+ [/gramedia|togamas|erlangga|sekolah|universitas|kursus|bimbel/i,"Pendidikan"],
+ [/tokopedia|shopee|lazada|blibli|tiktok shop|zalora|uniqlo|h&m|zara|matahari|ramayana/i,"Belanja"],
+ [/cgv|xxi|cinema|bioskop|spotify|netflix|disney|youtube premium/i,"Hiburan"],
+ [/hotel|traveloka|tiket\.com|agoda|airbnb|garuda|lion air|citilink|kai |kereta/i,"Transportasi"]
+];
+const RECEIPT_WORDS=[
+ ["Makanan",/nasi|ayam|mie|bakso|sate|rendang|ikan|daging|telur|sayur|buah|roti|susu|keju|beras|minyak goreng|gula|garam|bumbu|makan|minum|es teh|jus|soto|bubur|gorengan/i],
+ ["Nongkrong",/kopi|coffee|latte|espresso|cappuccino|matcha|boba|milk tea|americano|frappe/i],
+ ["Transportasi",/bensin|pertalite|pertamax|solar|bbm|parkir|tol|ojek|taksi|bus|kereta|tiket perjalanan/i],
+ ["Tagihan",/listrik|token|pulsa|paket data|internet|wifi|air pdam|tagihan|iuran|sewa|kos|kontrakan/i],
+ ["Kesehatan",/obat|vitamin|paracetamol|antibiotik|masker|hand sanitizer|periksa|dokter|resep/i],
+ ["Belanja",/sabun|shampo|deterjen|tisu|plastik|baterai|lampu|kabel|charger|pakaian|sepatu|tas/i],
+ ["Pendidikan",/buku|pulpen|pensil|kertas|fotokopi|print|jilid|alat tulis/i],
+ ["Hiburan",/tiket bioskop|film|game|top up game|voucher game|karaoke/i],
+ ["Langganan",/langganan|subscription|premium|member|bulanan/i],
+ ["Tempat Tinggal",/sewa kos|kontrakan|apartemen|maintenance|ipl|service charge/i]
+];
+function normalizeOcrLine(line){
+  return line.replace(/[|]/g,"I").replace(/\s+/g," ").trim();
+}
+function parseMoneyToken(raw){
+  let s=String(raw).replace(/rp\.?/gi,"").replace(/\s/g,"")
+    .replace(/[Oo]/g,"0").replace(/[lI]/g,"1").replace(/S(?=\d)/g,"5");
+  if(/,\d{2}$/.test(s))s=s.slice(0,-3);
+  s=s.replace(/[.,]/g,"");
+  const n=Number(s);
+  return Number.isFinite(n)?n:0;
+}
+function moneyCandidates(line){
+  line=String(line).split(/\s+/).map(tok=>/\d/.test(tok)
+    ?tok.replace(/O/g,"0").replace(/l/g,"1"):tok).join(" ");
+  const out=[];
+  const re=/(?:rp\.?\s*)?(\d{1,3}(?:[.\s]\d{3})+(?:,\d{2})?|\d{4,}(?:,\d{2})?|\d{1,3}(?:,\d{3})+)/gi;
+  let m;
+  while((m=re.exec(line))){
+    const n=parseMoneyToken(m[1]);
+    if(n>=500&&n<=999999999)out.push(n);
+  }
+  return out;
+}
+function parseReceiptDate(text){
+  const months={jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,aug:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
+  let m=text.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);
+  if(m){
+    let [,d,mo,y]=m;d=+d;mo=+mo;y=+y;if(y<100)y+=2000;
+    if(d>12&&mo<=12)[d,mo]=[mo,d];
+    if(mo>=1&&mo<=12&&d>=1&&d<=31)
+      return `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  }
+  m=text.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if(m)return `${m[1]}-${String(m[2]).padStart(2,"0")}-${String(m[3]).padStart(2,"0")}`;
+  m=text.toLowerCase().match(/\b(\d{1,2})\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+(\d{4})\b/);
+  if(m)return `${m[3]}-${String(months[m[2]]).padStart(2,"0")}-${String(m[1]).padStart(2,"0")}`;
+  return null;
+}
+function parseReceipt(text){
+  const rawLines=String(text||"").split(/\r?\n/).map(normalizeOcrLine).filter(Boolean);
+  const joined=rawLines.join("\n");
+  const candidates=[];
+  rawLines.forEach((line,i)=>{
+    const low=line.toLowerCase().replace(/0/g,"o");
+    const amounts=moneyCandidates(line);
+    if(!amounts.length)return;
+    if(/telp|telepon|phone|npwp|no\.?\s*(struk|nota|order|transaksi|invoice)|order\s*(id|no)|kasir|cashier|member|poin|point/.test(low))return;
+    if(/\b\d{2}[:.]\d{2}([:.]\d{2})?\b/.test(line)&&amounts.every(a=>a<100000))return;
+    for(const amount of amounts){
+      let score=0;const reasons=[];
+      if(/grand\s*total|total\s*(bayar|belanja|tagihan|pembayaran|harga)|jumlah\s*(bayar|tagihan|total)|amount\s*due|total\s*due|bayar\s*:/.test(low)){score+=120;reasons.push("label total")}
+      else if(/\btotal\b|\bjumlah\b/.test(low)){score+=90;reasons.push("label total")}
+      else if(/sub\s*total|subtotal/.test(low)){score+=35;reasons.push("subtotal")}
+      if(/tunai|cash|kembali|change|kembalian|uang\s*diterima|paid|dibayar\s*:|saldo|balance/.test(low)){score-=160;reasons.push("tunai/kembali")}
+      if(/ppn|pajak|tax|diskon|discount|promo|hemat|voucher/.test(low)){score-=90;reasons.push("pajak/diskon")}
+      if(/^\d+\s*[x×]\s*/.test(line)||/\bqty\b|\bjml\b/.test(low))score-=25;
+      if(/rp/i.test(line))score+=15;
+      score+=Math.min(30,i*2);
+      score+=Math.min(20,Math.log10(amount)*4);
+      candidates.push({amount,score,line,reasons});
+    }
+  });
+  candidates.sort((a,b)=>b.score-a.score||b.amount-a.amount);
+  const best=candidates[0]||null;
+  const second=candidates.find(c=>best&&c.amount!==best.amount);
+  const confident=!!best&&(best.score>=80||!second||best.score-second.score>=25);
+
+  let merchant="";
+  for(const line of rawLines.slice(0,6)){
+    const clean=line.replace(/[^a-zA-Z0-9&.' -]/g,"").trim();
+    if(clean.length<3)continue;
+    if(/struk|nota|receipt|invoice|selamat datang|terima kasih|tanggal|kasir/i.test(clean))continue;
+    if(/^\d+$/.test(clean))continue;
+    merchant=clean.replace(/\s+/g," ");
+    break;
+  }
+  let category=null,catReason="";
+  for(const [re,cat] of RECEIPT_BRANDS)
+    if(re.test(joined)){category=cat;catReason="merek "+merchant;break}
+  if(!category){
+    let bestScore=0;
+    for(const [cat,re] of RECEIPT_WORDS){
+      const hits=(joined.match(new RegExp(re.source,"gi"))||[]).length;
+      if(hits>bestScore){bestScore=hits;category=cat;catReason=hits+" kata kunci item"}
+    }
+    if(!bestScore)category="Belanja",catReason="default belanja";
+  }
+  const jenis=/transfer masuk|dana masuk|gaji|salary|terima transfer|kredit masuk|top up saldo masuk/i.test(joined)
+    ?"pemasukan":"pengeluaran";
+  if(jenis==="pemasukan"&&/gaji|salary/i.test(joined))category="Gaji";
+  const items=rawLines.filter(l=>moneyCandidates(l).length&&
+    !/total|tunai|cash|kembali|change|ppn|pajak|diskon/i.test(l))
+    .slice(0,4).map(l=>l.replace(/\s+/g," ").slice(0,60));
+  return {
+    total:best?best.amount:0,confident,
+    candidates:[...new Map(candidates.map(c=>[c.amount,c])).values()].slice(0,4),
+    merchant,date:parseReceiptDate(joined),category,catReason,jenis,items,
+    reason:best?best.reasons.join(", ")||"nominal paling masuk akal":""
+  };
+}
+async function preprocessReceipt(file){
+  try{
+    const bmp=await createImageBitmap(file);
+    const scale=Math.min(2.2,2000/Math.max(bmp.width,bmp.height));
+    const w=Math.round(bmp.width*Math.max(scale,1)),h=Math.round(bmp.height*Math.max(scale,1));
+    const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(bmp,0,0,w,h);
+    const img=ctx.getImageData(0,0,w,h);const d=img.data;
+    let min=255,max=0;
+    const gray=new Uint8ClampedArray(w*h);
+    for(let i=0,p=0;i<d.length;i+=4,p++){
+      const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+      gray[p]=g;if(g<min)min=g;if(g>max)max=g;
+    }
+    const range=Math.max(1,max-min);
+    for(let i=0,p=0;i<d.length;i+=4,p++){
+      let g=(gray[p]-min)/range*255;
+      g=g<150?g*.72:Math.min(255,150+(g-150)*1.35);
+      d[i]=d[i+1]=d[i+2]=g;d[i+3]=255;
+    }
+    ctx.putImageData(img,0,0);
+    return await new Promise(r=>canvas.toBlob(r,"image/png"));
+  }catch{return file}
+}
+function ocrScore(text){
+  const p=parseReceipt(text);
+  return (p.total?50:0)+(p.confident?40:0)+(p.date?15:0)+(p.merchant?10:0)+Math.min(20,String(text).length/80);
+}
+window.__parseReceipt=parseReceipt;
 $("#ocr-file").addEventListener("change",async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
-  const status=$("#ocr-status");
+  const status=$("#ocr-status");const candBox=$("#ocr-candidates");
+  if(candBox)candBox.innerHTML="";
   if(!window.Tesseract){toast("Mesin OCR belum termuat. Periksa koneksi, lalu coba lagi.");return}
-  if(status)status.textContent="Memindai struk, mohon tunggu.";
+  if(status)status.textContent="Memindai struk, mempertajam gambar lalu membaca total, tanggal, dan kategori.";
   try{
-    const {data}=await Tesseract.recognize(file,"ind");
-    const numbers=[...String(data.text).matchAll(/(\d{1,3}(?:[.\s]\d{3})+|\d{4,})/g)]
-      .map(m=>Number(m[1].replace(/[.\s]/g,""))).filter(n=>n>=1000);
-    const total=numbers.length?Math.max(...numbers):0;
-    if(total){$("#tx-amount").value=total;
-      $("#tx-note").value="Hasil pindai struk, periksa nominal sebelum simpan";
-      if(status)status.textContent="OCR selesai. Nominal terbesar terbaca "+rp(total)+". Periksa sebelum simpan.";
-    }else if(status)status.textContent="OCR selesai, nominal tidak terbaca. Isi nominal manual.";
-  }catch{if(status)status.textContent="OCR gagal membaca gambar ini. Coba foto yang lebih terang dan lurus."}
+    const sharp=await preprocessReceipt(file);
+    const [a,b]=await Promise.allSettled([
+      Tesseract.recognize(sharp,"ind+eng"),
+      Tesseract.recognize(file,"ind+eng")
+    ]);
+    const texts=[a,b].filter(r=>r.status==="fulfilled").map(r=>r.value.data.text);
+    if(!texts.length)throw new Error("ocr failed");
+    texts.sort((x,y)=>ocrScore(y)-ocrScore(x));
+    const r=parseReceipt(texts[0]);
+    if(r.jenis!==state.formJenis){state.formJenis=r.jenis;render()}
+    if(r.total)$("#tx-amount").value=r.total;
+    if(r.date)$("#tx-date").value=r.date;
+    const catSel=$("#tx-cat");
+    if(catSel&&[...catSel.options].some(o=>o.value===r.category))catSel.value=r.category;
+    $("#tx-note").value=[r.merchant,...r.items.slice(0,2)].filter(Boolean).join(" · ").slice(0,120)
+      ||"Hasil pindai struk";
+    if(status)status.textContent=r.total
+      ?`Terbaca: ${r.merchant||"struk"} · total ${rp(r.total)} (${r.reason}) · kategori ${r.category} (${r.catReason})${r.date?" · tanggal "+dateName(r.date):""}. Periksa sebelum simpan.`
+      :"Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.";
+    if(candBox&&r.candidates.length>1){
+      candBox.innerHTML="<span class=\"hint\">Nominal lain yang terbaca, ketuk jika totalnya salah:</span> "+
+        r.candidates.map(c=>`<button class="chip" type="button" data-ocr-amount="${c.amount}">${rp(c.amount)}</button>`).join(" ");
+    }
+    confettiBurst?.();
+  }catch{if(status)status.textContent="OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat."}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-ocr-amount]");if(!b)return;
+  $("#tx-amount").value=b.dataset.ocrAmount;
+  const status=$("#ocr-status");
+  if(status)status.textContent="Nominal diganti ke "+rp(Number(b.dataset.ocrAmount))+". Periksa sebelum simpan.";
 });
 
 /* Theme and wordmark */
