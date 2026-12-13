@@ -1,0 +1,59 @@
+# GamMenkeu design direction
+
+Reading this as: personal finance app for its owner, in a printed annual report
+language, dial ENERGY 2 / RHYTHM 2 / MOTION 2.
+
+Idea: the laporan keuangan tahunan becomes the working buku kas. Saldo is the
+giant figure, transaksi are banded ledger rows, surplus or defisit is a stamp.
+
+## Skill roles
+
+- antislop (during): filter. No gradients, no glass, no pill everything, no
+  fabricated numbers, empty states honest, every control works.
+- taste-skill: direction editorial-report, seed 531243648. Two redraws with
+  reasons: palette signal-red-only fights masuk and keluar semantics, so red
+  stays for pengeluaran and green carries pemasukan. Source Serif body fights
+  app legibility, so Plus Jakarta Sans (the original brand face) carries UI.
+  Young Serif display kept. No photographs: this is a working app, its own
+  interface is the picture.
+- awesome-design-md: Mercury as direction source for proportions only. Night
+  rail framing a light canvas, one saturated action colour, tonal separation
+  instead of shadows, hierarchy by size. No Mercury colours, name, or assets.
+- hallmark: Stat-Led workbench macrostructure, N3 side-rail nav, custom
+  rupiah paper theme, modern-minimal editorial genre.
+- ui-ux-pro-max: density 7, stagger motion, pre-delivery checklist. Its
+  glassmorphism style and Caveat type were rejected, conflict with antislop
+  and taste house rules. Trust green and checklist kept.
+- caveman: report voice. Terse, facts kept.
+
+## Decisions, one line each
+
+- Colour: owner palette from Color Hunt, #713B4B rail and ink, #A65F70
+  accent, #DDAEAD soft tone, #F7EEE5 paper. Deep rose only where money
+  leaves, amber only for warnings. Owner direction sets the palette,
+  recorded here.
+- Layout: side rail plus stat board because the saldo is the one figure the
+  owner checks first.
+- Typography: Young Serif for figures and headings, Plus Jakarta Sans for UI,
+  because print authority plus Indonesian app legibility.
+- Radius: square 4px everywhere because printed report, not soft fintech.
+- Motion: rise stagger, count-up saldo, ticker of real totals, stamp pop,
+  saldo tile tilt with floating Rp symbols, headline words jump on hover,
+  bars grow, rows slide, palette confetti on save, cursor trail, scroll
+  progress, giant footer wordmark. Lively, every move tied to an action or
+  a figure. All of it stops under prefers-reduced-motion.
+- Cards: flat colour tiles and banded rows, no shadows at rest, because
+  separation by tone reads as print.
+
+## Preserved from the original
+
+Six screens (Ringkasan, Buku Kas, Histori, Portofolio, Rencana, Konsultan AI),
+real categories, 50/30/20 mapping, risk profile allocations, follow
+@ggammu__ gate, localStorage keys (gammenkeu_tx, gammenkeu_inv, gammenkeu_rec,
+gammenkeu_theme, gammenkeu_premium_unlocked), and the POST /api/chat payload
+shape for the Gemini consultant, with an honest local analysis fallback when
+the server is not reachable.
+
+Not carried: Firebase login and cloud sync, Excel and PDF export generators.
+CSV export and print report replace them in this standalone build. OCR struk
+runs through Tesseract.js in the browser.
