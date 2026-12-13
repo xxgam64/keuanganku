@@ -418,6 +418,7 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
       <select id="lang-top" aria-label="Bahasa / Language" style="min-height:44px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;padding:0 10px">
         <option value="id">ID</option><option value="en">EN</option><option value="ko">한국어</option>
         <option value="zh">中文</option><option value="ja">日本語</option><option value="ms">MS</option></select>
+      <button class="btn btn-ghost" type="button" id="theme-top">Mode gelap</button>
       <button class="btn btn-ghost btn-small" type="button" id="auth-top-btn">Masuk</button>
       <button class="btn btn-accent btn-small" type="button" data-quick="pengeluaran">Entri baru</button>
     </div>
@@ -2496,10 +2497,14 @@ document.addEventListener("click",e=>{
 function applyTheme(theme){
   document.documentElement.dataset.theme=theme;
   localStorage.setItem("gammenkeu_theme",theme);
-  $("#theme-toggle").textContent=theme==="dark"?"Mode terang":"Mode gelap";
+  const label=theme==="dark"?"Mode terang":"Mode gelap";
+  $("#theme-toggle").textContent=label;
+  const top=$("#theme-top");if(top)top.textContent=label;
+  applyLang();
 }
-$("#theme-toggle").addEventListener("click",()=>
-  applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+const flipTheme=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+$("#theme-toggle").addEventListener("click",flipTheme);
+$("#theme-top").addEventListener("click",flipTheme);
 applyTheme(localStorage.getItem("gammenkeu_theme")==="dark"?"dark":"light");
 $("#wordmark").innerHTML=[..."GamMenkeu"].map((c,i)=>
   `<span class="glyph" style="transition-delay:${i*25}ms">${c}</span>`).join("");
