@@ -297,7 +297,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
   .auth-brand h2{display:none}
   .auth-brand p{font-size:15px}
 }
-.lang-seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rail-line);border-radius:var(--radius);overflow:hidden}
+.lang-seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rail-line);border-radius:var(--radius);overflow:hidden}
 .lang-seg button{background:transparent;color:var(--on-rail);border:0;min-height:44px;font-weight:800;cursor:pointer}
 .lang-seg button[aria-pressed="true"]{background:var(--on-rail);color:var(--rail)}
 dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
@@ -356,6 +356,10 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
       <div class="lang-seg" role="group" aria-label="Bahasa / Language">
         <button type="button" data-lang="id" aria-pressed="true">ID</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang="ko" aria-pressed="false">한국어</button>
+        <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+        <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+        <button type="button" data-lang="ms" aria-pressed="false">MS</button>
       </div>
       <button class="btn btn-rail" type="button" id="theme-toggle">Mode gelap</button>
       <button class="btn btn-rail" type="button" id="auth-rail-btn">Masuk</button>
@@ -372,7 +376,9 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
       <div class="spacer"></div>
       <button class="btn btn-ghost btn-small" type="button" id="export-csv">Ekspor CSV</button>
       <button class="btn btn-ghost btn-small" type="button" id="print-report">Cetak laporan</button>
-      <button class="btn btn-ghost btn-small" type="button" id="lang-top" aria-label="Ganti bahasa / Change language">EN</button>
+      <select id="lang-top" aria-label="Bahasa / Language" style="min-height:44px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;padding:0 10px">
+        <option value="id">ID</option><option value="en">EN</option><option value="ko">한국어</option>
+        <option value="zh">中文</option><option value="ja">日本語</option><option value="ms">MS</option></select>
       <button class="btn btn-ghost btn-small" type="button" id="auth-top-btn">Masuk</button>
       <button class="btn btn-accent btn-small" type="button" data-quick="pengeluaran">Entri baru</button>
     </div>
@@ -426,6 +432,10 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
   <div class="lang-choices">
     <button class="btn btn-accent" type="button" data-report-lang="id">Bahasa Indonesia</button>
     <button class="btn btn-ghost" type="button" data-report-lang="en">English</button>
+    <button class="btn btn-ghost" type="button" data-report-lang="ko">한국어</button>
+    <button class="btn btn-ghost" type="button" data-report-lang="zh">中文</button>
+    <button class="btn btn-ghost" type="button" data-report-lang="ja">日本語</button>
+    <button class="btn btn-ghost" type="button" data-report-lang="ms">Bahasa Melayu</button>
     <button class="btn btn-ghost btn-small" type="button" id="report-lang-cancel">Batal / Cancel</button>
   </div>
 </dialog>
@@ -440,8 +450,8 @@ const rp=n=>"Rp "+Math.round(Math.abs(n)).toLocaleString("id-ID");
 const rpSigned=n=>(n<0?"-":"")+rp(n);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const todayISO=()=>new Date().toLocaleDateString("en-CA");
-const monthName=(ym,lang)=>{const[y,m]=ym.split("-");return new Date(+y,+m-1).toLocaleDateString((lang||state.lang)==="en"?"en-US":"id-ID",{month:"long",year:"numeric"})};
-const dateName=(iso,lang)=>new Date(iso+"T00:00:00").toLocaleDateString((lang||state.lang)==="en"?"en-US":"id-ID",{day:"numeric",month:"short",year:"numeric"});
+const monthName=(ym,lang)=>{const[y,m]=ym.split("-");return new Date(+y,+m-1).toLocaleDateString(LOCALES[lang||state.lang]||"id-ID",{month:"long",year:"numeric"})};
+const dateName=(iso,lang)=>new Date(iso+"T00:00:00").toLocaleDateString(LOCALES[lang||state.lang]||"id-ID",{day:"numeric",month:"short",year:"numeric"});
 
 function load(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 function save(){localStorage.setItem("gammenkeu_tx",JSON.stringify(state.tx));
@@ -685,15 +695,309 @@ const I18N=[
 ["OCR gagal membaca struk. Isi manual saja.","OCR could not read the receipt. Enter it manually."],
 ["Mutasi CSV tidak terbaca. Periksa format kolomnya.","CSV statement unreadable. Check its column format."]
 ];
+const LANG_MAPS={
+ko:{
+"Buku kas pribadi, dirapikan seperti laporan keuangan.":"개인 가계부, 재무 보고서처럼 정리됩니다.",
+"Pintasan entri":"빠른 입력","Catat pengeluaran":"지출 기록","Catat pemasukan":"수입 기록",
+"Mode gelap":"다크 모드","Mode terang":"라이트 모드","Keluar sesi":"로그아웃","Masuk":"로그인",
+"Periode aktif":"활성 기간","Ekspor CSV":"CSV 내보내기","Cetak laporan":"보고서 인쇄","Entri baru":"새 항목",
+"Angka di halaman ini berasal dari catatan Anda sendiri.":"이 페이지의 모든 숫자는 본인의 기록에서 나옵니다.",
+"Memuat sesi.":"세션 불러오는 중.","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"게스트 사용자. 이 기기에 로컬 저장됩니다.",
+"tersinkron ke akun Anda.":"계정에 동기화됨.","Belum masuk.":"로그인하지 않음.",
+"Ringkasan arus kas":"현금 흐름 요약","Ringkasan":"요약","Buku Kas":"가계부","Histori":"기록",
+"Portofolio":"포트폴리오","Rencana":"계획","Tanya GAM":"GAM에게 묻기",
+"Rekapitulasi posisi kas bersih dan proporsi pengeluaran operasional pada":"순현금 포지션과 운영 지출 비율 요약:",
+"Buku kas operasional":"운영 가계부","Pencatatan kronologis pemasukan dan pengeluaran beserta rekapitulasi saldo.":"수입과 지출의 시간순 기록과 잔액 요약.",
+"Histori dan komparasi bulanan":"기록 및 월별 비교",
+"Analisis tren pemasukan, pengeluaran, dan akumulasi surplus per bulan.":"월별 수입, 지출, 누적 흑자 추세 분석.",
+"Akses modul portofolio":"포트폴리오 모듈 접근","Manajemen portofolio aset":"자산 포트폴리오 관리",
+"Perencanaan belanja dan tagihan":"지출 및 청구서 계획",
+"Saldo bersih":"순잔액","Total saldo bersih":"총 순잔액","Total pemasukan":"총수입","Total pengeluaran":"총지출",
+"Rasio tabungan":"저축률","catatan masuk":"수입 기록","catatan keluar":"지출 기록",
+"Selisih pemasukan dan pengeluaran periode ini.":"이번 기간 수입과 지출의 차이.",
+"Bagian pemasukan yang masih tersisa setelah pengeluaran periode ini.":"이번 기간 지출 후 남은 수입 비율.",
+"Pengeluaran per kategori":"카테고리별 지출","Komposisi beban pengeluaran pada bulan berjalan.":"이번 달 지출 구성.",
+"Belum ada pengeluaran":"아직 지출 없음","Transaksi terbaru":"최근 거래",
+"Lima aktivitas terakhir pada periode terpilih.":"선택한 기간의 최근 활동 5건.","Buka buku kas":"가계부 열기",
+"Belum ada transaksi":"아직 거래 없음","Belum ada transaksi untuk periode ini.":"이 기간의 거래가 없습니다.",
+"Evaluasi anggaran":"예산 평가","Kebutuhan pokok":"필수 지출","Keinginan":"욕구 지출",
+"Tabungan dan investasi":"저축 및 투자","dari target":"목표 대비","Selisih":"차이",
+"Pangan, hunian, tagihan":"식비, 주거, 청구서","dan gaya hidup":"및 라이프스타일",
+"Tolok ukur alokasi terhadap total pemasukan berjalan":"현재 총수입 대비 배분 기준",
+"Catat setiap rupiah yang masuk dan keluar.":"들어오고 나가는 모든 루피아를 기록하세요.",
+"Tambah transaksi":"거래 추가","Jenis transaksi":"거래 유형","Pemasukan":"수입","Pengeluaran":"지출",
+"Tanggal":"날짜","Kategori":"카테고리","Jumlah":"금액","Keterangan":"메모","Simpan transaksi":"거래 저장",
+"Pindai struk (OCR)":"영수증 스캔 (OCR)","Impor mutasi CSV":"CSV 명세서 가져오기","Semua":"전체",
+"Cari keterangan":"메모 검색","Cari":"검색","Semua kategori":"모든 카테고리","Reset filter":"필터 초기화",
+"Masuk terfilter":"필터된 수입","Keluar terfilter":"필터된 지출","Selisih terfilter":"필터된 차이",
+"transaksi":"거래","Belum ada catatan":"아직 기록 없음","Tidak ada transaksi yang cocok dengan filter ini.":"이 필터와 일치하는 거래가 없습니다.",
+"Isi manual, pindai struk dengan OCR, atau impor mutasi CSV.":"직접 입력, OCR 영수증 스캔, 또는 CSV 명세서 가져오기.",
+"Tren komparasi bulanan":"월별 비교 추세","Perbandingan pemasukan dan pengeluaran antar periode.":"기간별 수입과 지출 비교.",
+"Rekapitulasi periode":"기간 요약","Pilih periode untuk membuka buku kas bulan tersebut.":"해당 월 가계부를 열 기간을 선택하세요.",
+"Lihat buku kas":"가계부 보기","Surplus":"흑자","Defisit":"적자","Belum ada histori":"아직 기록 없음",
+"Portofolio dan alokasi aset":"포트폴리오 및 자산 배분","Nilai portofolio":"포트폴리오 가치",
+"Modal ditanam":"투자 원금","Imbal hasil belum terealisasi":"미실현 수익","Tambah instrumen":"상품 추가",
+"Nama instrumen":"상품명","Modal":"원금","Nilai sekarang":"현재 가치","Simpan instrumen":"상품 저장",
+"Ubah":"수정","Profil risiko":"위험 프로필","Konservatif":"보수적","Moderat":"중립적","Agresif":"공격적",
+"Panduan alokasi":"배분 가이드","Target return":"목표 수익률","Belum ada instrumen":"아직 상품 없음",
+"Total nilai terkini":"총 현재 가치","Total modal disetor":"총 납입 원금","Persentase return":"수익률",
+"Terhadap modal disetor":"납입 원금 대비","Perbarui nilai":"가치 업데이트","Nilai terkini":"현재 가치",
+"Rencana dan komitmen":"계획 및 약정","Total belum terbayar":"총 미납액","Mendekati jatuh tempo":"납기 임박",
+"Tambah komitmen":"약정 추가","Nama komitmen":"약정명","Estimasi biaya":"예상 비용","Jatuh tempo":"납기일",
+"Catatan":"메모","Simpan komitmen":"약정 저장","Simpan rencana":"계획 저장","Tandai terealisasi":"납부 완료 표시",
+"Terealisasi":"완료","Belum ada komitmen":"아직 약정 없음","Belum terbayar":"미납","Komitmen aktif":"활성 약정",
+"Daftar komitmen dan tagihan":"약정 및 청구서 목록","Nama kebutuhan / tagihan":"필요 / 청구서 이름",
+"Tanggal jatuh tempo":"납기일","item mendekati atau melewati jatuh tempo.":"개 항목이 납기 임박 또는 지남.",
+"Pertanyaan cepat":"빠른 질문","Reset percakapan":"대화 초기화","Kirim":"보내기","Anda":"당신",
+"Lagi membaca buku kasmu.":"가계부를 읽는 중입니다.",
+"Buku kas Anda, tersimpan aman.":"당신의 가계부, 안전하게 보관됩니다.",
+"Masuk ke GamMenkeu":"GamMenkeu 로그인","Daftar akun baru":"새 계정 만들기",
+"Alamat email":"이메일 주소","Kata sandi":"비밀번호","Kata sandi Anda":"비밀번호",
+"Mode tamu, demo langsung":"게스트 모드, 바로 체험","Belum punya akun?":"계정이 없으신가요?",
+"Sudah punya akun?":"이미 계정이 있으신가요?","Daftar":"가입",
+"Hapus catatan ini?":"이 기록을 삭제할까요?","Tindakan ini tidak dapat dibatalkan.":"이 작업은 되돌릴 수 없습니다.",
+"Batal":"취소","Hapus":"삭제",
+"Gaji":"급여","Bonus":"보너스","Usaha":"사업","Investasi":"투자","Lainnya":"기타","Makanan":"식비",
+"Nongkrong":"모임","Ngedate":"데이트","Transportasi":"교통","Tagihan":"청구서","Tempat Tinggal":"주거",
+"Belanja":"쇼핑","Hiburan":"여가","Langganan":"구독","Kesehatan":"건강","Pendidikan":"교육",
+"Self Reward":"자기 보상","Tabungan/Investasi":"저축/투자","Periode":"기간",
+"Pemasukan Rp":"수입 Rp","Pengeluaran Rp":"지출 Rp","Saldo bersih Rp":"순잔액 Rp","tagihan mendekati jatuh tempo":"개 청구서 납기 임박",
+"Saldoku berapa bulan ini?":"이번 달 잔액이 얼마인가요?","Pengeluaran terbesarku apa?":"가장 큰 지출은 무엇인가요?",
+"Evaluasi 50/30/20-ku gimana?":"내 50/30/20 평가는 어떤가요?","Bandingkan dengan bulan lalu":"지난달과 비교",
+"Tagihan terdekatku apa?":"가장 가까운 청구서는 무엇인가요?","Portofolioku gimana?":"내 포트폴리오는 어떤가요?",
+"Kasih saran hemat":"절약 팁 주세요","Masuk Rp":"입금 Rp","Keluar Rp":"출금 Rp"
+},
+zh:{
+"Buku kas pribadi, dirapikan seperti laporan keuangan.":"个人账本，像财务报告一样整洁。",
+"Pintasan entri":"快速录入","Catat pengeluaran":"记录支出","Catat pemasukan":"记录收入",
+"Mode gelap":"深色模式","Mode terang":"浅色模式","Keluar sesi":"退出登录","Masuk":"登录",
+"Periode aktif":"当前期间","Ekspor CSV":"导出 CSV","Cetak laporan":"打印报告","Entri baru":"新条目",
+"Angka di halaman ini berasal dari catatan Anda sendiri.":"本页所有数字均来自您自己的记录。",
+"Memuat sesi.":"正在加载会话。","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"访客用户。数据保存在此设备本地。",
+"tersinkron ke akun Anda.":"已同步到您的账户。","Belum masuk.":"尚未登录。",
+"Ringkasan arus kas":"现金流摘要","Ringkasan":"摘要","Buku Kas":"账本","Histori":"历史",
+"Portofolio":"投资组合","Rencana":"计划","Tanya GAM":"问 GAM",
+"Rekapitulasi posisi kas bersih dan proporsi pengeluaran operasional pada":"净现金状况与运营支出比例汇总：",
+"Buku kas operasional":"运营账本","Pencatatan kronologis pemasukan dan pengeluaran beserta rekapitulasi saldo.":"按时间记录收入和支出及余额汇总。",
+"Histori dan komparasi bulanan":"历史与月度比较",
+"Analisis tren pemasukan, pengeluaran, dan akumulasi surplus per bulan.":"每月收入、支出和累计盈余趋势分析。",
+"Akses modul portofolio":"投资组合模块访问","Manajemen portofolio aset":"资产组合管理",
+"Perencanaan belanja dan tagihan":"消费与账单计划",
+"Saldo bersih":"净余额","Total saldo bersih":"总净余额","Total pemasukan":"总收入","Total pengeluaran":"总支出",
+"Rasio tabungan":"储蓄率","catatan masuk":"条收入记录","catatan keluar":"条支出记录",
+"Selisih pemasukan dan pengeluaran periode ini.":"本期收入与支出之差。",
+"Bagian pemasukan yang masih tersisa setelah pengeluaran periode ini.":"本期支出后剩余收入的比例。",
+"Pengeluaran per kategori":"按类别支出","Komposisi beban pengeluaran pada bulan berjalan.":"本月支出构成。",
+"Belum ada pengeluaran":"尚无支出","Transaksi terbaru":"最新交易",
+"Lima aktivitas terakhir pada periode terpilih.":"所选期间最近五项活动。","Buka buku kas":"打开账本",
+"Belum ada transaksi":"尚无交易","Belum ada transaksi untuk periode ini.":"此期间没有交易。",
+"Evaluasi anggaran":"预算评估","Kebutuhan pokok":"基本需求","Keinginan":"欲望支出",
+"Tabungan dan investasi":"储蓄与投资","dari target":"目标为","Selisih":"差额",
+"Pangan, hunian, tagihan":"食物、住房、账单","dan gaya hidup":"与生活方式",
+"Tolok ukur alokasi terhadap total pemasukan berjalan":"相对于当前总收入的分配基准",
+"Catat setiap rupiah yang masuk dan keluar.":"记录每一笔进出的钱。",
+"Tambah transaksi":"添加交易","Jenis transaksi":"交易类型","Pemasukan":"收入","Pengeluaran":"支出",
+"Tanggal":"日期","Kategori":"类别","Jumlah":"金额","Keterangan":"备注","Simpan transaksi":"保存交易",
+"Pindai struk (OCR)":"扫描收据 (OCR)","Impor mutasi CSV":"导入 CSV 明细","Semua":"全部",
+"Cari keterangan":"搜索备注","Cari":"搜索","Semua kategori":"所有类别","Reset filter":"重置筛选",
+"Masuk terfilter":"筛选收入","Keluar terfilter":"筛选支出","Selisih terfilter":"筛选差额",
+"transaksi":"笔交易","Belum ada catatan":"尚无记录","Tidak ada transaksi yang cocok dengan filter ini.":"没有符合此筛选的交易。",
+"Isi manual, pindai struk dengan OCR, atau impor mutasi CSV.":"手动填写、OCR 扫描收据或导入 CSV 明细。",
+"Tren komparasi bulanan":"月度比较趋势","Perbandingan pemasukan dan pengeluaran antar periode.":"各期间收入与支出比较。",
+"Rekapitulasi periode":"期间汇总","Pilih periode untuk membuka buku kas bulan tersebut.":"选择期间以打开该月账本。",
+"Lihat buku kas":"查看账本","Surplus":"盈余","Defisit":"赤字","Belum ada histori":"尚无历史",
+"Portofolio dan alokasi aset":"投资组合与资产配置","Nilai portofolio":"组合价值",
+"Modal ditanam":"投入本金","Imbal hasil belum terealisasi":"未实现收益","Tambah instrumen":"添加产品",
+"Nama instrumen":"产品名称","Modal":"本金","Nilai sekarang":"当前价值","Simpan instrumen":"保存产品",
+"Ubah":"编辑","Profil risiko":"风险偏好","Konservatif":"保守型","Moderat":"稳健型","Agresif":"进取型",
+"Panduan alokasi":"配置指南","Target return":"目标回报","Belum ada instrumen":"尚无产品",
+"Total nilai terkini":"总当前价值","Total modal disetor":"总投入本金","Persentase return":"回报率",
+"Terhadap modal disetor":"相对于投入本金","Perbarui nilai":"更新价值","Nilai terkini":"当前价值",
+"Rencana dan komitmen":"计划与承诺","Total belum terbayar":"未付总额","Mendekati jatuh tempo":"即将到期",
+"Tambah komitmen":"添加承诺","Nama komitmen":"承诺名称","Estimasi biaya":"预计费用","Jatuh tempo":"到期日",
+"Catatan":"备注","Simpan komitmen":"保存承诺","Simpan rencana":"保存计划","Tandai terealisasi":"标记已付",
+"Terealisasi":"已完成","Belum ada komitmen":"尚无承诺","Belum terbayar":"未付","Komitmen aktif":"活跃承诺",
+"Daftar komitmen dan tagihan":"承诺与账单列表","Nama kebutuhan / tagihan":"需求 / 账单名称",
+"Tanggal jatuh tempo":"到期日","item mendekati atau melewati jatuh tempo.":"项即将到期或已逾期。",
+"Pertanyaan cepat":"快捷问题","Reset percakapan":"重置对话","Kirim":"发送","Anda":"您",
+"Lagi membaca buku kasmu.":"正在读取您的账本。",
+"Buku kas Anda, tersimpan aman.":"您的账本，安全保存。",
+"Masuk ke GamMenkeu":"登录 GamMenkeu","Daftar akun baru":"创建新账户",
+"Alamat email":"电子邮箱","Kata sandi":"密码","Kata sandi Anda":"您的密码",
+"Mode tamu, demo langsung":"访客模式，立即体验","Belum punya akun?":"还没有账户？",
+"Sudah punya akun?":"已有账户？","Daftar":"注册",
+"Hapus catatan ini?":"删除此记录？","Tindakan ini tidak dapat dibatalkan.":"此操作无法撤销。",
+"Batal":"取消","Hapus":"删除",
+"Gaji":"工资","Bonus":"奖金","Usaha":"生意","Investasi":"投资","Lainnya":"其他","Makanan":"餐饮",
+"Nongkrong":"聚会","Ngedate":"约会","Transportasi":"交通","Tagihan":"账单","Tempat Tinggal":"住房",
+"Belanja":"购物","Hiburan":"娱乐","Langganan":"订阅","Kesehatan":"健康","Pendidikan":"教育",
+"Self Reward":"自我奖励","Tabungan/Investasi":"储蓄/投资","Periode":"期间",
+"Pemasukan Rp":"收入 Rp","Pengeluaran Rp":"支出 Rp","Saldo bersih Rp":"净余额 Rp","tagihan mendekati jatuh tempo":"张账单即将到期",
+"Saldoku berapa bulan ini?":"我这个月的余额是多少？","Pengeluaran terbesarku apa?":"我最大的支出是什么？",
+"Evaluasi 50/30/20-ku gimana?":"我的 50/30/20 评估如何？","Bandingkan dengan bulan lalu":"与上个月比较",
+"Tagihan terdekatku apa?":"我最近的账单是什么？","Portofolioku gimana?":"我的投资组合如何？",
+"Kasih saran hemat":"给我省钱建议","Masuk Rp":"收入 Rp","Keluar Rp":"支出 Rp"
+},
+ja:{
+"Buku kas pribadi, dirapikan seperti laporan keuangan.":"個人の家計簿、財務報告書のように整理。",
+"Pintasan entri":"クイック入力","Catat pengeluaran":"支出を記録","Catat pemasukan":"収入を記録",
+"Mode gelap":"ダークモード","Mode terang":"ライトモード","Keluar sesi":"ログアウト","Masuk":"ログイン",
+"Periode aktif":"対象期間","Ekspor CSV":"CSV出力","Cetak laporan":"レポート印刷","Entri baru":"新規入力",
+"Angka di halaman ini berasal dari catatan Anda sendiri.":"このページの数字はすべて自分の記録からです。",
+"Memuat sesi.":"セッション読み込み中。","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"ゲストユーザー。この端末にローカル保存。",
+"tersinkron ke akun Anda.":"アカウントに同期済み。","Belum masuk.":"未ログイン。",
+"Ringkasan arus kas":"キャッシュフロー概要","Ringkasan":"概要","Buku Kas":"家計簿","Histori":"履歴",
+"Portofolio":"ポートフォリオ","Rencana":"計画","Tanya GAM":"GAMに聞く",
+"Rekapitulasi posisi kas bersih dan proporsi pengeluaran operasional pada":"純現金ポジションと運営支出割合の概要：",
+"Buku kas operasional":"運営家計簿","Pencatatan kronologis pemasukan dan pengeluaran beserta rekapitulasi saldo.":"収入と支出の時系列記録と残高概要。",
+"Histori dan komparasi bulanan":"履歴と月次比較",
+"Analisis tren pemasukan, pengeluaran, dan akumulasi surplus per bulan.":"月ごとの収入・支出・累積黒字の傾向分析。",
+"Akses modul portofolio":"ポートフォリオモジュール","Manajemen portofolio aset":"資産ポートフォリオ管理",
+"Perencanaan belanja dan tagihan":"支出と請求の計画",
+"Saldo bersih":"純残高","Total saldo bersih":"総純残高","Total pemasukan":"総収入","Total pengeluaran":"総支出",
+"Rasio tabungan":"貯蓄率","catatan masuk":"件の収入記録","catatan keluar":"件の支出記録",
+"Selisih pemasukan dan pengeluaran periode ini.":"今期の収入と支出の差。",
+"Bagian pemasukan yang masih tersisa setelah pengeluaran periode ini.":"今期の支出後に残る収入の割合。",
+"Pengeluaran per kategori":"カテゴリ別支出","Komposisi beban pengeluaran pada bulan berjalan.":"今月の支出構成。",
+"Belum ada pengeluaran":"支出はまだありません","Transaksi terbaru":"最近の取引",
+"Lima aktivitas terakhir pada periode terpilih.":"選択期間の最近5件。","Buka buku kas":"家計簿を開く",
+"Belum ada transaksi":"取引はまだありません","Belum ada transaksi untuk periode ini.":"この期間の取引はありません。",
+"Evaluasi anggaran":"予算評価","Kebutuhan pokok":"生活必需","Keinginan":"欲しいもの",
+"Tabungan dan investasi":"貯蓄と投資","dari target":"目標","Selisih":"差額",
+"Pangan, hunian, tagihan":"食費、住居、請求","dan gaya hidup":"とライフスタイル",
+"Tolok ukur alokasi terhadap total pemasukan berjalan":"現在の総収入に対する配分基準",
+"Catat setiap rupiah yang masuk dan keluar.":"出入りするすべてのお金を記録。",
+"Tambah transaksi":"取引を追加","Jenis transaksi":"取引タイプ","Pemasukan":"収入","Pengeluaran":"支出",
+"Tanggal":"日付","Kategori":"カテゴリ","Jumlah":"金額","Keterangan":"メモ","Simpan transaksi":"取引を保存",
+"Pindai struk (OCR)":"レシートスキャン (OCR)","Impor mutasi CSV":"CSV明細インポート","Semua":"すべて",
+"Cari keterangan":"メモ検索","Cari":"検索","Semua kategori":"全カテゴリ","Reset filter":"フィルター初期化",
+"Masuk terfilter":"フィルター収入","Keluar terfilter":"フィルター支出","Selisih terfilter":"フィルター差額",
+"transaksi":"件の取引","Belum ada catatan":"記録はまだありません","Tidak ada transaksi yang cocok dengan filter ini.":"このフィルターに一致する取引はありません。",
+"Isi manual, pindai struk dengan OCR, atau impor mutasi CSV.":"手入力、OCRレシートスキャン、CSV明細インポート。",
+"Tren komparasi bulanan":"月次比較トレンド","Perbandingan pemasukan dan pengeluaran antar periode.":"期間ごとの収入と支出の比較。",
+"Rekapitulasi periode":"期間概要","Pilih periode untuk membuka buku kas bulan tersebut.":"その月の家計簿を開く期間を選択。",
+"Lihat buku kas":"家計簿を見る","Surplus":"黒字","Defisit":"赤字","Belum ada histori":"履歴はまだありません",
+"Portofolio dan alokasi aset":"ポートフォリオと資産配分","Nilai portofolio":"ポートフォリオ価値",
+"Modal ditanam":"投資元本","Imbal hasil belum terealisasi":"含み益","Tambah instrumen":"商品を追加",
+"Nama instrumen":"商品名","Modal":"元本","Nilai sekarang":"現在価値","Simpan instrumen":"商品を保存",
+"Ubah":"編集","Profil risiko":"リスクプロファイル","Konservatif":"保守的","Moderat":"中立","Agresif":"積極的",
+"Panduan alokasi":"配分ガイド","Target return":"目標リターン","Belum ada instrumen":"商品はまだありません",
+"Total nilai terkini":"総現在価値","Total modal disetor":"総払込元本","Persentase return":"リターン率",
+"Terhadap modal disetor":"払込元本に対して","Perbarui nilai":"価値を更新","Nilai terkini":"現在価値",
+"Rencana dan komitmen":"計画と約束","Total belum terbayar":"未払い総額","Mendekati jatuh tempo":"期限間近",
+"Tambah komitmen":"約束を追加","Nama komitmen":"約束名","Estimasi biaya":"推定費用","Jatuh tempo":"期限",
+"Catatan":"メモ","Simpan komitmen":"約束を保存","Simpan rencana":"計画を保存","Tandai terealisasi":"支払済みにする",
+"Terealisasi":"完了","Belum ada komitmen":"約束はまだありません","Belum terbayar":"未払い","Komitmen aktif":"有効な約束",
+"Daftar komitmen dan tagihan":"約束と請求の一覧","Nama kebutuhan / tagihan":"必要 / 請求名",
+"Tanggal jatuh tempo":"期限日","item mendekati atau melewati jatuh tempo.":"件が期限間近または超過。",
+"Pertanyaan cepat":"クイック質問","Reset percakapan":"会話をリセット","Kirim":"送信","Anda":"あなた",
+"Lagi membaca buku kasmu.":"家計簿を読んでいます。",
+"Buku kas Anda, tersimpan aman.":"あなたの家計簿、安全に保管。",
+"Masuk ke GamMenkeu":"GamMenkeuにログイン","Daftar akun baru":"新規アカウント作成",
+"Alamat email":"メールアドレス","Kata sandi":"パスワード","Kata sandi Anda":"パスワード",
+"Mode tamu, demo langsung":"ゲストモード、すぐ体験","Belum punya akun?":"アカウントがありませんか？",
+"Sudah punya akun?":"すでにアカウントをお持ちですか？","Daftar":"登録",
+"Hapus catatan ini?":"この記録を削除しますか？","Tindakan ini tidak dapat dibatalkan.":"この操作は取り消せません。",
+"Batal":"キャンセル","Hapus":"削除",
+"Gaji":"給与","Bonus":"ボーナス","Usaha":"事業","Investasi":"投資","Lainnya":"その他","Makanan":"食費",
+"Nongkrong":"集まり","Ngedate":"デート","Transportasi":"交通","Tagihan":"請求","Tempat Tinggal":"住居",
+"Belanja":"買い物","Hiburan":"娯楽","Langganan":"サブスク","Kesehatan":"健康","Pendidikan":"教育",
+"Self Reward":"自分へのご褒美","Tabungan/Investasi":"貯蓄/投資","Periode":"期間",
+"Pemasukan Rp":"収入 Rp","Pengeluaran Rp":"支出 Rp","Saldo bersih Rp":"純残高 Rp","tagihan mendekati jatuh tempo":"件の請求が期限間近",
+"Saldoku berapa bulan ini?":"今月の残高はいくらですか？","Pengeluaran terbesarku apa?":"最大の支出は何ですか？",
+"Evaluasi 50/30/20-ku gimana?":"私の50/30/20評価はどうですか？","Bandingkan dengan bulan lalu":"先月と比較",
+"Tagihan terdekatku apa?":"最も近い請求は何ですか？","Portofolioku gimana?":"私のポートフォリオはどうですか？",
+"Kasih saran hemat":"節約のコツをください","Masuk Rp":"入金 Rp","Keluar Rp":"出金 Rp"
+},
+ms:{
+"Buku kas pribadi, dirapikan seperti laporan keuangan.":"Buku tunai peribadi, disusun seperti laporan kewangan.",
+"Pintasan entri":"Pintasan entri","Catat pengeluaran":"Rekod perbelanjaan","Catat pemasukan":"Rekod pendapatan",
+"Mode gelap":"Mod gelap","Mode terang":"Mod terang","Keluar sesi":"Log keluar","Masuk":"Log masuk",
+"Periode aktif":"Tempoh aktif","Ekspor CSV":"Eksport CSV","Cetak laporan":"Cetak laporan","Entri baru":"Entri baharu",
+"Angka di halaman ini berasal dari catatan Anda sendiri.":"Semua angka di halaman ini berasal daripada rekod anda sendiri.",
+"Memuat sesi.":"Memuatkan sesi.","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"Pengguna tetamu. Storan setempat pada peranti ini.",
+"tersinkron ke akun Anda.":"disegerakkan ke akaun anda.","Belum masuk.":"Belum log masuk.",
+"Ringkasan arus kas":"Ringkasan aliran tunai","Ringkasan":"Ringkasan","Buku Kas":"Buku Tunai","Histori":"Sejarah",
+"Portofolio":"Portfolio","Rencana":"Rancangan","Tanya GAM":"Tanya GAM",
+"Rekapitulasi posisi kas bersih dan proporsi pengeluaran operasional pada":"Rekap kedudukan tunai bersih dan perkadaran perbelanjaan operasi bagi",
+"Buku kas operasional":"Buku tunai operasi","Pencatatan kronologis pemasukan dan pengeluaran beserta rekapitulasi saldo.":"Rekod kronologi pendapatan dan perbelanjaan beserta rekap baki.",
+"Histori dan komparasi bulanan":"Sejarah dan perbandingan bulanan",
+"Analisis tren pemasukan, pengeluaran, dan akumulasi surplus per bulan.":"Analisis trend pendapatan, perbelanjaan dan pengumpulan lebihan setiap bulan.",
+"Akses modul portofolio":"Akses modul portfolio","Manajemen portofolio aset":"Pengurusan portfolio aset",
+"Perencanaan belanja dan tagihan":"Perancangan belanja dan bil",
+"Saldo bersih":"Baki bersih","Total saldo bersih":"Jumlah baki bersih","Total pemasukan":"Jumlah pendapatan","Total pengeluaran":"Jumlah perbelanjaan",
+"Rasio tabungan":"Nisbah simpanan","catatan masuk":"rekod masuk","catatan keluar":"rekod keluar",
+"Selisih pemasukan dan pengeluaran periode ini.":"Perbezaan pendapatan dan perbelanjaan tempoh ini.",
+"Bagian pemasukan yang masih tersisa setelah pengeluaran periode ini.":"Bahagian pendapatan yang tinggal selepas perbelanjaan tempoh ini.",
+"Pengeluaran per kategori":"Perbelanjaan mengikut kategori","Komposisi beban pengeluaran pada bulan berjalan.":"Komposisi perbelanjaan bulan semasa.",
+"Belum ada pengeluaran":"Belum ada perbelanjaan","Transaksi terbaru":"Transaksi terkini",
+"Lima aktivitas terakhir pada periode terpilih.":"Lima aktiviti terakhir tempoh dipilih.","Buka buku kas":"Buka buku tunai",
+"Belum ada transaksi":"Belum ada transaksi","Belum ada transaksi untuk periode ini.":"Tiada transaksi untuk tempoh ini.",
+"Evaluasi anggaran":"Penilaian belanjawan","Kebutuhan pokok":"Keperluan asas","Keinginan":"Kehendak",
+"Tabungan dan investasi":"Simpanan dan pelaburan","dari target":"daripada sasaran","Selisih":"Perbezaan",
+"Pangan, hunian, tagihan":"Makanan, kediaman, bil","dan gaya hidup":"dan gaya hidup",
+"Tolok ukur alokasi terhadap total pemasukan berjalan":"Penanda aras peruntukan terhadap jumlah pendapatan semasa",
+"Catat setiap rupiah yang masuk dan keluar.":"Rekod setiap ringgit yang masuk dan keluar.",
+"Tambah transaksi":"Tambah transaksi","Jenis transaksi":"Jenis transaksi","Pemasukan":"Pendapatan","Pengeluaran":"Perbelanjaan",
+"Tanggal":"Tarikh","Kategori":"Kategori","Jumlah":"Jumlah","Keterangan":"Keterangan","Simpan transaksi":"Simpan transaksi",
+"Pindai struk (OCR)":"Imbas resit (OCR)","Impor mutasi CSV":"Import penyata CSV","Semua":"Semua",
+"Cari keterangan":"Cari keterangan","Cari":"Cari","Semua kategori":"Semua kategori","Reset filter":"Set semula penapis",
+"Masuk terfilter":"Pendapatan ditapis","Keluar terfilter":"Perbelanjaan ditapis","Selisih terfilter":"Perbezaan ditapis",
+"transaksi":"transaksi","Belum ada catatan":"Belum ada rekod","Tidak ada transaksi yang cocok dengan filter ini.":"Tiada transaksi sepadan dengan penapis ini.",
+"Isi manual, pindai struk dengan OCR, atau impor mutasi CSV.":"Isi manual, imbas resit dengan OCR, atau import penyata CSV.",
+"Tren komparasi bulanan":"Trend perbandingan bulanan","Perbandingan pemasukan dan pengeluaran antar periode.":"Perbandingan pendapatan dan perbelanjaan antara tempoh.",
+"Rekapitulasi periode":"Rekap tempoh","Pilih periode untuk membuka buku kas bulan tersebut.":"Pilih tempoh untuk membuka buku tunai bulan itu.",
+"Lihat buku kas":"Lihat buku tunai","Surplus":"Lebihan","Defisit":"Defisit","Belum ada histori":"Belum ada sejarah",
+"Portofolio dan alokasi aset":"Portfolio dan peruntukan aset","Nilai portofolio":"Nilai portfolio",
+"Modal ditanam":"Modal dilabur","Imbal hasil belum terealisasi":"Pulangan belum direalisasi","Tambah instrumen":"Tambah instrumen",
+"Nama instrumen":"Nama instrumen","Modal":"Modal","Nilai sekarang":"Nilai semasa","Simpan instrumen":"Simpan instrumen",
+"Ubah":"Ubah","Profil risiko":"Profil risiko","Konservatif":"Konservatif","Moderat":"Sederhana","Agresif":"Agresif",
+"Panduan alokasi":"Panduan peruntukan","Target return":"Sasaran pulangan","Belum ada instrumen":"Belum ada instrumen",
+"Total nilai terkini":"Jumlah nilai semasa","Total modal disetor":"Jumlah modal dibayar","Persentase return":"Peratus pulangan",
+"Terhadap modal disetor":"Terhadap modal dibayar","Perbarui nilai":"Kemas kini nilai","Nilai terkini":"Nilai semasa",
+"Rencana dan komitmen":"Rancangan dan komitmen","Total belum terbayar":"Jumlah belum dibayar","Mendekati jatuh tempo":"Hampir matang",
+"Tambah komitmen":"Tambah komitmen","Nama komitmen":"Nama komitmen","Estimasi biaya":"Anggaran kos","Jatuh tempo":"Tarikh matang",
+"Catatan":"Nota","Simpan komitmen":"Simpan komitmen","Simpan rencana":"Simpan rancangan","Tandai terealisasi":"Tanda telah dibayar",
+"Terealisasi":"Selesai","Belum ada komitmen":"Belum ada komitmen","Belum terbayar":"Belum dibayar","Komitmen aktif":"Komitmen aktif",
+"Daftar komitmen dan tagihan":"Senarai komitmen dan bil","Nama kebutuhan / tagihan":"Nama keperluan / bil",
+"Tanggal jatuh tempo":"Tarikh matang","item mendekati atau melewati jatuh tempo.":"item hampir atau melepasi tarikh matang.",
+"Pertanyaan cepat":"Soalan pantas","Reset percakapan":"Set semula perbualan","Kirim":"Hantar","Anda":"Anda",
+"Lagi membaca buku kasmu.":"Sedang membaca buku tunai anda.",
+"Buku kas Anda, tersimpan aman.":"Buku tunai anda, disimpan selamat.",
+"Masuk ke GamMenkeu":"Log masuk ke GamMenkeu","Daftar akun baru":"Daftar akaun baharu",
+"Alamat email":"Alamat e-mel","Kata sandi":"Kata laluan","Kata sandi Anda":"Kata laluan anda",
+"Mode tamu, demo langsung":"Mod tetamu, demo terus","Belum punya akun?":"Belum ada akaun?",
+"Sudah punya akun?":"Sudah ada akaun?","Daftar":"Daftar",
+"Hapus catatan ini?":"Padam rekod ini?","Tindakan ini tidak dapat dibatalkan.":"Tindakan ini tidak boleh dibatalkan.",
+"Batal":"Batal","Hapus":"Padam",
+"Gaji":"Gaji","Bonus":"Bonus","Usaha":"Perniagaan","Investasi":"Pelaburan","Lainnya":"Lain-lain","Makanan":"Makanan",
+"Nongkrong":"Lepak","Ngedate":"Temu janji","Transportasi":"Pengangkutan","Tagihan":"Bil","Tempat Tinggal":"Kediaman",
+"Belanja":"Membeli-belah","Hiburan":"Hiburan","Langganan":"Langganan","Kesehatan":"Kesihatan","Pendidikan":"Pendidikan",
+"Self Reward":"Ganjaran diri","Tabungan/Investasi":"Simpanan/Pelaburan","Periode":"Tempoh",
+"Pemasukan Rp":"Pendapatan Rp","Pengeluaran Rp":"Perbelanjaan Rp","Saldo bersih Rp":"Baki bersih Rp","tagihan mendekati jatuh tempo":"bil hampir matang",
+"Saldoku berapa bulan ini?":"Berapa baki saya bulan ini?","Pengeluaran terbesarku apa?":"Apakah perbelanjaan terbesar saya?",
+"Evaluasi 50/30/20-ku gimana?":"Bagaimana penilaian 50/30/20 saya?","Bandingkan dengan bulan lalu":"Bandingkan dengan bulan lepas",
+"Tagihan terdekatku apa?":"Apakah bil terdekat saya?","Portofolioku gimana?":"Bagaimana portfolio saya?",
+"Kasih saran hemat":"Beri tip berjimat","Masuk Rp":"Masuk Rp","Keluar Rp":"Keluar Rp"
+}
+};
+LANG_MAPS.en=Object.fromEntries(I18N);
 const I18N_SORTED=[...I18N].sort((a,b)=>b[0].length-a[0].length);
+const LANG_ENTRIES={};
+for(const l in LANG_MAPS)LANG_ENTRIES[l]=Object.entries(LANG_MAPS[l]).sort((a,b)=>b[0].length-a[0].length);
 const origText=new WeakMap();
-function translateString(s){
+function translateString(s,lang){
+  lang=lang||state.lang;
+  if(lang==="id")return s;
   let out=s;
-  for(const [id,en] of I18N_SORTED)if(out.includes(id))out=out.split(id).join(en);
+  for(const [id,tr] of (LANG_ENTRIES[lang]||[]))if(out.includes(id))out=out.split(id).join(tr);
+  if(lang!=="en")for(const [id,en] of I18N_SORTED)
+    if(!(id in (LANG_MAPS[lang]||{}))&&out.includes(id))out=out.split(id).join(en);
   return out;
 }
+const LOCALES={id:"id-ID",en:"en-US",ko:"ko-KR",zh:"zh-CN",ja:"ja-JP",ms:"ms-MY"};
 function applyLang(){
-  const en=state.lang==="en";
+  const en=state.lang!=="id";
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
     acceptNode(n){
       const p=n.parentElement;
@@ -715,15 +1019,15 @@ function applyLang(){
       el.setAttribute(attr,en?translateString(el.dataset[key]):el.dataset[key]);
     }
   });
-  document.documentElement.lang=en?"en":"id";
+  document.documentElement.lang=state.lang;
   $$("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===state.lang)));
-  const lt=$("#lang-top");if(lt)lt.textContent=en?"ID":"EN";
+  const lt=$("#lang-top");if(lt&&lt.value!==state.lang)lt.value=state.lang;
 }
 function setLang(lang){
   state.lang=lang;localStorage.setItem("gammenkeu_lang",lang);
-  if(state.chat.length===1)state.chat=[{role:"model",content:lang==="en"
+  if(state.chat.length===1)state.chat=[{role:"model",content:GAM_GREET[lang]||(lang==="en"
     ?"Hello, I am GAM. Ask me about your balance, biggest expense, 50/30/20 evaluation, nearest bill, or portfolio. I answer from the records you saved here."
-    :"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}];
+    :"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini.")}];
   render();
 }
 function renderNav(){
@@ -750,7 +1054,7 @@ function renderTicker(){
   $("#ticker").innerHTML=seq+seq;
 }
 function masthead(title,standfirst){
-  if(state.lang==="en"){title=translateString(title);standfirst=translateString(standfirst)}
+  if(state.lang!=="id"){title=translateString(title);standfirst=translateString(standfirst)}
   const words=title.split(" ").map((w,i)=>
     `<span class="word" style="transition-delay:${i*30}ms">${w}</span>`).join(" ");
   return `<div class="masthead"><h1>${words}</h1><p class="standfirst">${standfirst}</p></div>`;
@@ -1379,6 +1683,60 @@ function museAnswerEN(raw){
     "Compare with last month.\nWhat is my nearest bill?\nCan I buy shoes for 1.5 million?\n"+
     "What is my emergency fund target?\nHow is my portfolio?";
 }
+const GAM_GREET={
+ko:"안녕하세요, 저는 GAM입니다. 잔액, 가장 큰 지출, 50/30/20 평가, 가장 가까운 청구서, 포트폴리오를 물어보세요. 여기에 저장한 기록으로 답합니다.",
+zh:"你好，我是 GAM。问我余额、最大支出、50/30/20 评估、最近账单或投资组合。我会根据您保存在这里的记录回答。",
+ja:"こんにちは、GAMです。残高、最大の支出、50/30/20評価、最も近い請求、ポートフォリオを聞いてください。ここに保存した記録から答えます。",
+ms:"Halo, saya GAM. Tanya saya tentang baki, perbelanjaan terbesar, penilaian 50/30/20, bil terdekat atau portfolio anda. Saya menjawab daripada rekod yang anda simpan di sini."};
+function museAnswerIntl(raw,lang){
+  const q=String(raw||"").toLowerCase();
+  const t=totals();const cats=catAlloc();
+  const unpaid=state.rec.filter(r=>!r.status)
+    .sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  const period=monthName(state.period,lang);
+  const catName=n=>LANG_MAPS[lang]?.[n]||n;
+  const L={
+  ko:{bal:`${period} 순잔액: ${rpSigned(t.net)}. 수입 ${rp(t.masuk)}, 지출 ${rp(t.keluar)}, 저축률 ${t.rasio.toFixed(1)}%.`,
+    big:cats.length?`${period} 가장 큰 지출: ${cats.slice(0,3).map((c,i)=>`${i+1}. ${catName(c.name)} ${rp(c.value)} (${c.pct.toFixed(1)}%)`).join(", ")}. 총지출 ${rp(t.keluar)}.`:`${period} 지출이 없습니다.`,
+    bill:unpaid.length?`미납 약정 ${unpaid.length}개, 총 ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}. 가장 가까운: ${unpaid[0].nama} ${rp(unpaid[0].estimasi)}, 납기 ${dateName(unpaid[0].tanggal,lang)}.`:"미납 청구서가 없습니다.",
+    port:state.inv.length?`포트폴리오 가치 ${rp(state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0))}, 원금 ${rp(state.inv.reduce((a,i)=>a+Number(i.modal||0),0))}.`:"기록된 포트폴리오 상품이 없습니다.",
+    budget:`${period} 50/30/20 평가, 수입 ${rp(t.masuk)} 기준. 필수 ${rp(bucket(NEEDS))}, 욕구 ${rp(bucket(WANTS))}, 저축 및 투자 ${rp(bucket(SAVES))}.`,
+    fall:"가계부로 답할 수 있습니다. 잔액, 가장 큰 지출, 50/30/20, 지난달 비교, 가장 가까운 청구서, 포트폴리오를 물어보세요."},
+  zh:{bal:`${period}净余额：${rpSigned(t.net)}。收入 ${rp(t.masuk)}，支出 ${rp(t.keluar)}，储蓄率 ${t.rasio.toFixed(1)}%。`,
+    big:cats.length?`${period}最大支出：${cats.slice(0,3).map((c,i)=>`${i+1}. ${catName(c.name)} ${rp(c.value)} (${c.pct.toFixed(1)}%)`).join("，")}。总支出 ${rp(t.keluar)}。`:`${period}没有支出。`,
+    bill:unpaid.length?`未付承诺 ${unpaid.length} 项，共 ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}。最近：${unpaid[0].nama} ${rp(unpaid[0].estimasi)}，到期 ${dateName(unpaid[0].tanggal,lang)}。`:"没有未付账单。",
+    port:state.inv.length?`投资组合价值 ${rp(state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0))}，本金 ${rp(state.inv.reduce((a,i)=>a+Number(i.modal||0),0))}。`:"尚无投资组合产品记录。",
+    budget:`${period} 50/30/20 评估，基于收入 ${rp(t.masuk)}。基本需求 ${rp(bucket(NEEDS))}，欲望 ${rp(bucket(WANTS))}，储蓄与投资 ${rp(bucket(SAVES))}。`,
+    fall:"我可以根据您的账本回答。问我余额、最大支出、50/30/20、与上月比较、最近账单或投资组合。"},
+  ja:{bal:`${period}の純残高：${rpSigned(t.net)}。収入 ${rp(t.masuk)}、支出 ${rp(t.keluar)}、貯蓄率 ${t.rasio.toFixed(1)}%。`,
+    big:cats.length?`${period}の最大支出：${cats.slice(0,3).map((c,i)=>`${i+1}. ${catName(c.name)} ${rp(c.value)} (${c.pct.toFixed(1)}%)`).join("、")}。総支出 ${rp(t.keluar)}。`:`${period}の支出はありません。`,
+    bill:unpaid.length?`未払いの約束 ${unpaid.length}件、合計 ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}。最も近い：${unpaid[0].nama} ${rp(unpaid[0].estimasi)}、期限 ${dateName(unpaid[0].tanggal,lang)}。`:"未払いの請求はありません。",
+    port:state.inv.length?`ポートフォリオ価値 ${rp(state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0))}、元本 ${rp(state.inv.reduce((a,i)=>a+Number(i.modal||0),0))}。`:"ポートフォリオ商品の記録はありません。",
+    budget:`${period}の50/30/20評価、収入 ${rp(t.masuk)} が基準。生活必需 ${rp(bucket(NEEDS))}、欲しいもの ${rp(bucket(WANTS))}、貯蓄と投資 ${rp(bucket(SAVES))}。`,
+    fall:"家計簿から答えられます。残高、最大の支出、50/30/20、先月との比較、最も近い請求、ポートフォリオを聞いてください。"},
+  ms:{bal:`Baki bersih ${period}: ${rpSigned(t.net)}. Pendapatan ${rp(t.masuk)}, perbelanjaan ${rp(t.keluar)}, nisbah simpanan ${t.rasio.toFixed(1)}%.`,
+    big:cats.length?`Perbelanjaan terbesar ${period}: ${cats.slice(0,3).map((c,i)=>`${i+1}. ${catName(c.name)} ${rp(c.value)} (${c.pct.toFixed(1)}%)`).join(", ")}. Jumlah perbelanjaan ${rp(t.keluar)}.`:`Tiada perbelanjaan pada ${period}.`,
+    bill:unpaid.length?`Komitmen belum dibayar ${unpaid.length} item, jumlah ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}. Terdekat: ${unpaid[0].nama} ${rp(unpaid[0].estimasi)}, matang ${dateName(unpaid[0].tanggal,lang)}.`:"Tiada bil belum dibayar.",
+    port:state.inv.length?`Nilai portfolio ${rp(state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0))}, modal ${rp(state.inv.reduce((a,i)=>a+Number(i.modal||0),0))}.`:"Belum ada instrumen portfolio direkodkan.",
+    budget:`Penilaian 50/30/20 ${period}, berasaskan pendapatan ${rp(t.masuk)}. Keperluan ${rp(bucket(NEEDS))}, kehendak ${rp(bucket(WANTS))}, simpanan dan pelaburan ${rp(bucket(SAVES))}.`,
+    fall:"Saya boleh menjawab daripada buku tunai anda. Tanya tentang baki, perbelanjaan terbesar, 50/30/20, perbandingan bulan lepas, bil terdekat atau portfolio."}
+  }[lang];
+  if(/saldo|잔액|余额|残高|baki|balance/.test(q))return L.bal;
+  if(/terbesar|가장 큰|最大|perbelanjaan terbesar|biggest/.test(q))return L.big;
+  if(/tagihan|청구|账单|請求|bil|bill/.test(q))return L.bill;
+  if(/portofolio|포트폴리오|投资组合|ポートフォリオ|portfolio/.test(q))return L.port;
+  if(/50|anggaran|예산|预算|予算|belanjawan|budget/.test(q))return L.budget;
+  if(/banding|비교|比较|比較|bandingkan|compare/.test(q)){
+    const prev=prevPeriod(state.period);const p=monthTotals(prev);
+    const pp=monthName(prev,lang);
+    return {ko:`${period}와 ${pp} 비교. 수입 ${rp(t.masuk)} (이전 ${rp(p.masuk)}), 지출 ${rp(t.keluar)} (이전 ${rp(p.keluar)}), 순잔액 ${rpSigned(t.net)} (이전 ${rpSigned(p.net)}).`,
+      zh:`比较${period}与${pp}。收入 ${rp(t.masuk)}（此前 ${rp(p.masuk)}），支出 ${rp(t.keluar)}（此前 ${rp(p.keluar)}），净余额 ${rpSigned(t.net)}（此前 ${rpSigned(p.net)}）。`,
+      ja:`${period}と${pp}の比較。収入 ${rp(t.masuk)}（前 ${rp(p.masuk)}）、支出 ${rp(t.keluar)}（前 ${rp(p.keluar)}）、純残高 ${rpSigned(t.net)}（前 ${rpSigned(p.net)}）。`,
+      ms:`Perbandingan ${period} dengan ${pp}. Pendapatan ${rp(t.masuk)} (sebelum ini ${rp(p.masuk)}), perbelanjaan ${rp(t.keluar)} (sebelum ini ${rp(p.keluar)}), baki bersih ${rpSigned(t.net)} (sebelum ini ${rpSigned(p.net)}).`}[lang];
+  }
+  if(/hemat|절약|省钱|節約|berjimat|tips/.test(q))return L.big+" "+L.budget;
+  return L.fall;
+}
 function viewChat(){
   return `<section class="view active rise" id="view-aiChat">
     ${masthead("Tanya GAM","Aku membaca buku kasmu dan menjawab dari angka yang kamu catat sendiri. Saldo, kategori, 50/30/20, tagihan, portofolio.")}
@@ -1405,7 +1763,7 @@ async function sendChat(prompt){
   const text=String(prompt||"").trim();if(!text||state.chatBusy)return;
   state.chat.push({role:"user",content:text});state.chatBusy=true;render();
   await new Promise(r=>setTimeout(r,550));
-  try{state.chat.push({role:"model",content:state.lang==="en"?museAnswerEN(text):museAnswer(text)})}
+  try{state.chat.push({role:"model",content:state.lang==="en"?museAnswerEN(text):state.lang==="id"?museAnswer(text):museAnswerIntl(text,state.lang)})}
   catch{state.chat.push({role:"model",content:"Maaf, hitunganku tersendat. Coba tanya dengan cara lain, contoh: saldomu berapa?"})}
   state.chatBusy=false;render();
   $("#chat-input")?.focus();
@@ -1425,6 +1783,7 @@ function render(){
       if(p<1&&document.body.contains(big))requestAnimationFrame(step)};
     requestAnimationFrame(step);
   }
+  if(state.chat.length===1&&GAM_GREET[state.lang])state.chat[0].content=GAM_GREET[state.lang];
   applyLang();
   if(state.view==="aiChat")window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
 }
@@ -1616,9 +1975,83 @@ $("#export-csv").addEventListener("click",()=>{
   a.download="gammenkeu-buku-kas.csv";a.click();URL.revokeObjectURL(a.href);
   toast("CSV buku kas diunduh.");
 });
+const REPORT_T={
+ko:{book:"개인 가계부",period:"보고서 기간",printed:"인쇄일",account:"계정",guest:"게스트 사용자",
+ title:"월간 재무 보고서",sub:p=>`${p} 현금 흐름 요약, 예산 평가, 재무 상태. 모든 숫자는 사용자 기록에서 나옵니다.`,
+ net:"순잔액",income:"총수입",expense:"총지출",ratio:"저축률",budget:"50/30/20 예산 평가",
+ item:"항목",actual:"실제",target:"목표",shareIn:"수입 비율",diff:"차이",
+ needs:"필수 지출 (50%)",wants:"욕구 지출 (30%)",saves:"저축 및 투자 (20%)",
+ noteWants:"욕구 지출이 30% 목표를 초과했습니다. 다음 달 첫 조정 대상입니다.",
+ noteSaves:"저축 및 투자가 수입의 20% 목표에 도달하지 못했습니다.",
+ noteOk:"이번 기간 예산 비율은 건강한 범위입니다.",
+ byCat:"카테고리별 지출",category:"카테고리",amount:"금액",shareOut:"지출 비율",
+ totalExpense:"총지출",noExpense:"이 기간에 기록된 지출이 없습니다.",
+ compare:"최근 6개 기간 비교",periodCol:"기간",incomeCol:"수입",expenseCol:"지출",
+ netCol:"순잔액",status:"상태",surplus:"흑자",deficit:"적자",
+ commitments:"미납 약정 및 계획",name:"이름",due:"납기일",estimate:"예상액",
+ totalCommit:"총 약정액",noCommit:"미납 약정이 없습니다.",
+ portfolio:"포트폴리오 상태",instrument:"상품",capital:"원금",value:"현재 가치",
+ ret:"수익",totalPort:"총 포트폴리오",noPort:"기록된 포트폴리오 상품이 없습니다.",
+ detail:p=>`${p} 거래 내역`,date:"날짜",note:"메모",totalPeriod:"기간 합계",noTx:"이 기간의 거래가 없습니다.",
+ prepared:"작성",owner:"가계부 소유자",foot:"이 문서는 GamMenkeu 가계부에서 자동 생성되었습니다."},
+zh:{book:"个人账本",period:"报告期间",printed:"打印日期",account:"账户",guest:"访客用户",
+ title:"月度财务报告",sub:p=>`${p}现金流摘要、预算评估与财务状况。所有数字均来自用户记录。`,
+ net:"净余额",income:"总收入",expense:"总支出",ratio:"储蓄率",budget:"50/30/20 预算评估",
+ item:"项目",actual:"实际",target:"目标",shareIn:"收入占比",diff:"差额",
+ needs:"基本需求 (50%)",wants:"欲望支出 (30%)",saves:"储蓄与投资 (20%)",
+ noteWants:"欲望支出超过 30% 目标，是下个月首要调整项。",
+ noteSaves:"储蓄与投资尚未达到收入 20% 的目标。",
+ noteOk:"本期预算比例处于健康范围。",
+ byCat:"按类别支出",category:"类别",amount:"金额",shareOut:"支出占比",
+ totalExpense:"总支出",noExpense:"此期间没有支出记录。",
+ compare:"最近六期比较",periodCol:"期间",incomeCol:"收入",expenseCol:"支出",
+ netCol:"净余额",status:"状态",surplus:"盈余",deficit:"赤字",
+ commitments:"未付承诺与计划",name:"名称",due:"到期日",estimate:"预计金额",
+ totalCommit:"承诺总额",noCommit:"没有未付承诺。",
+ portfolio:"投资组合状况",instrument:"产品",capital:"本金",value:"当前价值",
+ ret:"收益",totalPort:"组合总计",noPort:"尚无投资组合产品记录。",
+ detail:p=>`${p}交易明细`,date:"日期",note:"备注",totalPeriod:"期间总计",noTx:"此期间没有交易。",
+ prepared:"编制",owner:"账本所有者",foot:"本文件由 GamMenkeu 账本自动生成。"},
+ja:{book:"個人家計簿",period:"レポート期間",printed:"印刷日",account:"アカウント",guest:"ゲストユーザー",
+ title:"月次財務レポート",sub:p=>`${p}のキャッシュフロー概要、予算評価、財務状態。数字はすべてユーザーの記録からです。`,
+ net:"純残高",income:"総収入",expense:"総支出",ratio:"貯蓄率",budget:"50/30/20 予算評価",
+ item:"項目",actual:"実績",target:"目標",shareIn:"収入割合",diff:"差額",
+ needs:"生活必需 (50%)",wants:"欲しいもの (30%)",saves:"貯蓄と投資 (20%)",
+ noteWants:"欲しいものが30%目標を超えています。来月の最優先調整項目です。",
+ noteSaves:"貯蓄と投資が収入の20%目標に達していません。",
+ noteOk:"今期の予算割合は健全な範囲です。",
+ byCat:"カテゴリ別支出",category:"カテゴリ",amount:"金額",shareOut:"支出割合",
+ totalExpense:"総支出",noExpense:"この期間の支出記録はありません。",
+ compare:"直近6期間の比較",periodCol:"期間",incomeCol:"収入",expenseCol:"支出",
+ netCol:"純残高",status:"状態",surplus:"黒字",deficit:"赤字",
+ commitments:"未払いの約束と計画",name:"名前",due:"期限",estimate:"推定額",
+ totalCommit:"約束総額",noCommit:"未払いの約束はありません。",
+ portfolio:"ポートフォリオ状態",instrument:"商品",capital:"元本",value:"現在価値",
+ ret:"リターン",totalPort:"ポートフォリオ合計",noPort:"ポートフォリオ商品の記録はありません。",
+ detail:p=>`${p}の取引明細`,date:"日付",note:"メモ",totalPeriod:"期間合計",noTx:"この期間の取引はありません。",
+ prepared:"作成",owner:"家計簿所有者",foot:"この文書はGamMenkeu家計簿から自動生成されました。"},
+ms:{book:"Buku tunai peribadi",period:"Tempoh laporan",printed:"Dicetak",account:"Akaun",guest:"Pengguna tetamu",
+ title:"Laporan Kewangan Bulanan",sub:p=>`Ringkasan aliran tunai, penilaian belanjawan dan kedudukan kewangan bagi ${p}. Semua angka berasal daripada rekod pengguna.`,
+ net:"Baki bersih",income:"Jumlah pendapatan",expense:"Jumlah perbelanjaan",ratio:"Nisbah simpanan",budget:"Penilaian belanjawan 50/30/20",
+ item:"Item",actual:"Sebenar",target:"Sasaran",shareIn:"Bahagian pendapatan",diff:"Perbezaan",
+ needs:"Keperluan asas (50%)",wants:"Kehendak (30%)",saves:"Simpanan dan pelaburan (20%)",
+ noteWants:"Kehendak melebihi sasaran 30% dan menjadi keutamaan pelarasan bulan hadapan.",
+ noteSaves:"Simpanan dan pelaburan belum mencapai sasaran 20% pendapatan.",
+ noteOk:"Perkadaran belanjawan tempoh ini berada dalam julat sihat.",
+ byCat:"Perbelanjaan mengikut kategori",category:"Kategori",amount:"Jumlah",shareOut:"Bahagian perbelanjaan",
+ totalExpense:"Jumlah perbelanjaan",noExpense:"Tiada perbelanjaan direkodkan tempoh ini.",
+ compare:"Perbandingan enam tempoh terakhir",periodCol:"Tempoh",incomeCol:"Pendapatan",expenseCol:"Perbelanjaan",
+ netCol:"Baki bersih",status:"Status",surplus:"Lebihan",deficit:"Defisit",
+ commitments:"Komitmen dan rancangan belum dibayar",name:"Nama",due:"Tarikh matang",estimate:"Anggaran",
+ totalCommit:"Jumlah komitmen",noCommit:"Tiada komitmen belum dibayar.",
+ portfolio:"Kedudukan portfolio",instrument:"Instrumen",capital:"Modal",value:"Nilai semasa",
+ ret:"Pulangan",totalPort:"Jumlah portfolio",noPort:"Belum ada instrumen portfolio direkodkan.",
+ detail:p=>`Butiran transaksi ${p}`,date:"Tarikh",note:"Keterangan",totalPeriod:"Jumlah tempoh",noTx:"Tiada transaksi tempoh ini.",
+ prepared:"Disediakan oleh",owner:"Pemilik buku tunai",foot:"Dokumen ini dihasilkan secara automatik daripada buku tunai GamMenkeu."}
+};
 function buildReport(lang){
   lang=lang||state.lang;const en=lang==="en";
-  const T=en?{
+  const T=REPORT_T[lang]||(en?{
     book:"Personal cash book",period:"Report period",printed:"Printed",account:"Account",guest:"Guest user",
     title:"Monthly Financial Report",
     sub:p=>`Cash-flow summary, budget evaluation, and financial position for ${p}. All figures come from the user's own records.`,
@@ -1662,12 +2095,12 @@ function buildReport(lang){
     totalPeriod:"Total periode",noTx:"Tidak ada transaksi pada periode ini.",
     prepared:"Disusun oleh",owner:"Pemilik buku kas",
     foot:"Dokumen ini dihasilkan otomatis dari buku kas GamMenkeu."
-  };
-  const catName=n=>en?(I18N.find(([id])=>id===n)?.[1]||n):n;
+  });
+  const catName=n=>lang==="id"?n:(LANG_MAPS[lang]?.[n]||I18N.find(([id])=>id===n)?.[1]||n);
   const t=totals();const cats=catAlloc();
   const keb=bucket(NEEDS),kei=bucket(WANTS),tab=bucket(SAVES);
   const now=new Date();
-  const printed=now.toLocaleDateString(en?"en-US":"id-ID",{day:"numeric",month:"long",year:"numeric"});
+  const printed=now.toLocaleDateString(LOCALES[lang]||"id-ID",{day:"numeric",month:"long",year:"numeric"});
   const account=state.user?state.user.email:T.guest;
   const months=[...new Set(state.tx.map(x=>String(x.tanggal).slice(0,7)))].sort().slice(-6);
   const unpaid=state.rec.filter(r=>!r.status)
@@ -1748,6 +2181,7 @@ $("#print-report").addEventListener("click",()=>{
   if(typeof d.showModal==="function")d.showModal();
   else{buildReport(state.lang);setTimeout(()=>window.print(),80)}
 });
+document.addEventListener("change",e=>{if(e.target.id==="lang-top")setLang(e.target.value)});
 document.addEventListener("click",e=>{
   const rl=e.target.closest("[data-report-lang]");
   if(rl){$("#report-lang-dialog").close();buildReport(rl.dataset.reportLang);
@@ -1755,7 +2189,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#report-lang-cancel")){$("#report-lang-dialog").close();return}
   const lg=e.target.closest("[data-lang]");
   if(lg){setLang(lg.dataset.lang);return}
-  if(e.target.closest("#lang-top")){setLang(state.lang==="en"?"id":"en");return}
+
 });
 
 $("#mutasi-file").addEventListener("change",async e=>{
