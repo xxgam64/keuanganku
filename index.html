@@ -460,7 +460,9 @@ const state={
   risk:localStorage.getItem("gammenkeu_risk_profile")||"moderat",
   filterJenis:"semua",filterKategori:"semua",search:"",
   formJenis:"pengeluaran",editInvId:null,
-  chat:[{role:"model",content:"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
+  chat:[{role:"model",content:localStorage.getItem("gammenkeu_lang")==="en"
+    ?"Hello, I am GAM. Ask me about your balance, biggest expense, 50/30/20 evaluation, nearest bill, or portfolio. I answer from the records you saved here."
+    :"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
   chatBusy:false,
   user:null,guest:localStorage.getItem("gammenkeu_demo_mode")==="true",
   authMode:"login",authBusy:false,lang:localStorage.getItem("gammenkeu_lang")||"id"
@@ -593,7 +595,95 @@ const I18N=[
 ["tagihan mendekati jatuh tempo","bills due soon"],
 ["Mode tamu aktif. Data tersimpan di perangkat ini.","Guest mode on. Data is stored on this device."],
 ["Transaksi tersimpan.","Transaction saved."],["Instrumen tersimpan.","Instrument saved."],
-["Komitmen tersimpan.","Commitment saved."],["Catatan dihapus.","Record deleted."]
+["Komitmen tersimpan.","Commitment saved."],["Catatan dihapus.","Record deleted."],["Lakukan rebalancing berkala setiap 6 bulan untuk mengunci keuntungan saham pertumbuhan ke instrumen yang lebih stabil.","Rebalance every 6 months to lock growth equity gains into more stable instruments."],["Jaga porsi pasar uang minimal 50% untuk dana darurat dan kebutuhan likuiditas mendadak. Evaluasi kupon obligasi setiap semester.","Keep at least 50% in money market for emergency funds and sudden liquidity needs. Review bond coupons every semester."],["Pertahankan 45% saham untuk menangkap momentum pertumbuhan pasar dan 35% obligasi untuk bantalan arus kas kupon berkala. Sisakan 12% kas likuid untuk peluang saat harga saham terkoreksi.","Keep 45% equities for market growth momentum and 35% bonds for regular coupon cash flow. Keep 12% liquid cash for opportunities when prices correct."],
+["Periode","Period"],["Total saldo bersih","Total net balance"],
+["Selisih pemasukan dan pengeluaran periode ini.","Difference between income and expenses this period."],
+["catatan masuk","income records"],["catatan keluar","expense records"],
+["Tolok ukur alokasi terhadap total pemasukan berjalan","Allocation benchmark against current total income"],
+["Pangan, hunian, tagihan","Food, housing, bills"],["Selisih","Difference"],
+["Wants dan gaya hidup","Wants and lifestyle"],["dan gaya hidup","and lifestyle"],
+["Isi manual, pindai struk dengan OCR, atau impor mutasi CSV.","Enter manually, scan a receipt with OCR, or import a CSV statement."],
+["Format CSV: tanggal, jenis, kategori, jumlah, catatan. Jumlah negatif dibaca sebagai pengeluaran.","CSV format: date, type, category, amount, note. Negative amounts count as expenses."],
+["Masuk terfilter","Filtered income"],["Keluar terfilter","Filtered expenses"],["Selisih terfilter","Filtered difference"],
+["Cari","Search"],["Masuk Rp","In Rp"],["Keluar Rp","Out Rp"],
+["Total nilai terkini","Total current value"],["Total modal disetor","Total capital paid in"],
+["Persentase return","Return percentage"],["Terhadap modal disetor","Against capital paid in"],
+["Catat modal disetor dan nilai pasar saat ini.","Record capital paid in and current market value."],
+["Total modal disetor (IDR)","Total capital paid in (IDR)"],["Nilai pasar saat ini (IDR)","Current market value (IDR)"],
+["Modal melawan nilai pasar","Capital versus market value"],
+["Perbandingan modal awal dengan valuasi terkini per instrumen.","Initial capital compared with current valuation per instrument."],
+["Perbarui nilai","Update value"],["Nilai terkini","Current value"],
+["Panduan alokasi dan profil risiko","Allocation guide and risk profile"],
+["Distribusi ideal berdasarkan toleransi risiko dan horizon investasi.","Ideal distribution based on risk tolerance and investment horizon."],
+["Horizon 3 sampai 5 tahun, keseimbangan risiko dan imbal hasil","Horizon 3 to 5 years, balancing risk and return"],
+["Horizon di bawah 2 tahun, fokus proteksi modal","Horizon under 2 years, focus on capital protection"],
+["Horizon di atas 5 tahun, fokus pertumbuhan agresif","Horizon over 5 years, focus on aggressive growth"],
+["Target return 9% sampai 15% / tahun","Target return 9% to 15% / year"],
+["Target return 5% sampai 8% / tahun","Target return 5% to 8% / year"],
+["Target return di atas 15% / tahun","Target return above 15% / year"],
+["Keseimbangan antara pertumbuhan modal dan perlindungan nilai aset dari inflasi melalui kombinasi instrumen pendapatan tetap dan ekuitas bertumbuh.","Balance between capital growth and inflation protection through a mix of fixed income and growth equities."],
+["Fokus utama pada stabilitas nilai pokok dan likuiditas tinggi untuk menjaga daya beli dari inflasi tanpa risiko fluktuasi pasar yang besar.","Focus on principal stability and high liquidity to preserve purchasing power without large market swings."],
+["Maksimalkan pertumbuhan modal jangka panjang dengan toleransi volatilitas tinggi demi imbal hasil maksimal di atas inflasi.","Maximize long-term capital growth with high volatility tolerance for maximum returns above inflation."],
+["Catatan rebalancing. Pertahankan 45% saham untuk menangkap momentum pertumbuhan pasar dan 35% obligasi untuk bantalan arus kas kupon berkala. Sisakan 12% kas likuid untuk peluang saat harga saham terkoreksi.","Rebalancing note. Keep 45% equities for market growth momentum and 35% bonds for regular coupon cash flow. Keep 12% liquid cash for opportunities when prices correct."],
+["Catatan rebalancing. Jaga porsi pasar uang minimal 50% untuk dana darurat dan kebutuhan likuiditas mendadak. Evaluasi kupon obligasi setiap semester.","Rebalancing note. Keep at least 50% in money market for emergency funds and sudden liquidity needs. Review bond coupons every semester."],
+["Catatan rebalancing. Lakukan rebalancing berkala setiap 6 bulan untuk mengunci keuntungan saham pertumbuhan ke instrumen yang lebih stabil.","Rebalancing note. Rebalance every 6 months to lock growth equity gains into more stable instruments."],
+["Obligasi korporasi dan SBN ritel","Corporate bonds and retail government bonds"],
+["Emas fisik lindung nilai inflasi","Physical gold as inflation hedge"],
+["Pasar uang","Money market"],["Obligasi/SBN","Bonds/Gov bonds"],["Saham/ekuitas","Equities"],
+["Emas","Gold"],["Saham pertumbuhan","Growth equities"],["Obligasi/campuran","Bonds/balanced"],
+["Aset alternatif/kripto","Alternative assets/crypto"],["Kas/pasar uang","Cash/money market"],
+["Pasar uang/kas","Money market/cash"],["Emas/alternatif","Gold/alternatives"],
+["Reksa dana pasar uang, deposito","Money market funds, deposits"],
+["SBN ritel, obligasi korporasi","Retail gov bonds, corporate bonds"],
+["Saham blue chip, reksa dana saham","Blue chip stocks, equity funds"],
+["Emas fisik atau digital","Physical or digital gold"],
+["Saham blue chip dan reksa dana indeks","Blue chip stocks and index funds"],
+["Obligasi negara dan korporasi","Government and corporate bonds"],
+["Kas dan reksa dana pasar uang","Cash and money market funds"],
+["Saham teknologi dan growth","Technology and growth stocks"],
+["Reksa dana campuran","Balanced funds"],["Kripto dan aset alternatif","Crypto and alternative assets"],
+["Total belum terbayar","Total unpaid"],["Komitmen aktif","Active commitments"],
+["Tagihan, belanja terencana, atau target tabungan.","Bills, planned spending, or savings targets."],
+["Nama kebutuhan / tagihan","Need / bill name"],["Tanggal jatuh tempo","Due date"],
+["Simpan rencana","Save plan"],["Daftar komitmen dan tagihan","Commitments and bills list"],
+["item mendekati atau melewati jatuh tempo.","items approaching or past due date."],
+["Belum terbayar","Unpaid"],["Sudah terealisasi","Completed"],
+["Saldoku berapa bulan ini?","What is my balance this month?"],
+["Pengeluaran terbesarku apa?","What is my biggest expense?"],
+["Evaluasi 50/30/20-ku gimana?","How is my 50/30/20 evaluation?"],
+["Bandingkan dengan bulan lalu","Compare with last month"],
+["Tagihan terdekatku apa?","What is my nearest bill?"],
+["Portofolioku gimana?","How is my portfolio?"],["Kasih saran hemat","Give me saving tips"],
+["Contoh: Bayar kos, Gaji Juli","Example: Pay rent, July salary"],
+["Contoh: Internet bulanan","Example: Monthly internet"],
+["Contoh: Reksa dana pasar uang","Example: Money market fund"],
+["Pilih foto struk untuk OCR","Choose receipt photo for OCR"],
+["Pilih file CSV mutasi","Choose CSV statement file"],
+["Hapus transaksi","Delete transaction"],["Hapus instrumen","Delete instrument"],
+["Hapus rencana","Delete plan"],["Ubah instrumen","Edit instrument"],
+["Lihat buku kas","View cash book"],["Buka periode","Open period"],
+["Memproses masuk...","Signing in..."],["Memproses daftar...","Creating account..."],
+["Layanan masuk belum termuat. Periksa koneksi, atau lanjut mode tamu.","Sign-in service not loaded yet. Check your connection, or continue as guest."],
+["Email atau kata sandi salah. Periksa lagi.","Wrong email or password. Check again."],
+["Akun tidak ditemukan. Daftar terlebih dahulu.","Account not found. Sign up first."],
+["Kata sandi salah. Periksa lagi.","Wrong password. Check again."],
+["Email sudah terdaftar. Masuk saja.","Email already registered. Just log in."],
+["Kata sandi minimal 6 karakter.","Password must be at least 6 characters."],
+["Format email tidak valid.","Invalid email format."],
+["Koneksi gagal. Periksa internet, lalu coba lagi.","Connection failed. Check your internet, then try again."],
+["Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.","Too many attempts. Wait a moment, then try again."],
+["Masuk gagal. Coba lagi.","Sign-in failed. Try again."],
+["Anda akan mengakhiri sesi kerja saat ini.","You will end your current session."],
+["Keluar gagal. Coba lagi.","Log out failed. Try again."],
+["Menyinkronkan buku kas.","Syncing your cash book."],
+["Mode tamu aktif. Data tersimpan di perangkat ini.","Guest mode on. Data is stored on this device."],
+["Portofolio terbuka. Selamat datang,","Portfolio unlocked. Welcome,"],
+["Tagihan terealisasi dan tercatat sebagai pengeluaran.","Bill marked paid and recorded as an expense."],
+["Rencana dihapus.","Plan deleted."],["Instrumen dihapus.","Instrument deleted."],
+["Transaksi dihapus.","Transaction deleted."],
+["Struk terbaca. Periksa kategori dan jumlah sebelum menyimpan.","Receipt read. Check category and amount before saving."],
+["OCR gagal membaca struk. Isi manual saja.","OCR could not read the receipt. Enter it manually."],
+["Mutasi CSV tidak terbaca. Periksa format kolomnya.","CSV statement unreadable. Check its column format."]
 ];
 const I18N_SORTED=[...I18N].sort((a,b)=>b[0].length-a[0].length);
 const origText=new WeakMap();
@@ -630,7 +720,11 @@ function applyLang(){
   const lt=$("#lang-top");if(lt)lt.textContent=en?"ID":"EN";
 }
 function setLang(lang){
-  state.lang=lang;localStorage.setItem("gammenkeu_lang",lang);render();
+  state.lang=lang;localStorage.setItem("gammenkeu_lang",lang);
+  if(state.chat.length===1)state.chat=[{role:"model",content:lang==="en"
+    ?"Hello, I am GAM. Ask me about your balance, biggest expense, 50/30/20 evaluation, nearest bill, or portfolio. I answer from the records you saved here."
+    :"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}];
+  render();
 }
 function renderNav(){
   const badge=dueSoon().length;
@@ -1156,6 +1250,135 @@ function museAnswer(raw){
     "Bandingkan dengan bulan lalu.\nTagihan terdekatku apa?\nBisa beli sepatu 1,5 juta?\n"+
     "Berapa target dana daruratku?\nPortofolioku gimana?";
 }
+function museAnswerEN(raw){
+  const q=String(raw||"").toLowerCase();
+  const t=totals();const cats=catAlloc();
+  const keb=bucket(NEEDS),kei=bucket(WANTS),tab=bucket(SAVES);
+  const modal=state.inv.reduce((a,i)=>a+Number(i.modal||0),0);
+  const nilai=state.inv.reduce((a,i)=>a+Number(i.nilaiSekarang||0),0);
+  const unpaid=state.rec.filter(r=>!r.status)
+    .sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  const period=monthName(state.period,"en");
+  const noData=!t.list.length;
+  const catEN=n=>I18N.find(([id])=>id===n)?.[1]||n;
+
+  if(/\b(hello|hi|hey|morning|afternoon|evening)\b/.test(q)&&q.length<40)
+    return "Hello. I am GAM, and I read your cash book directly from this page. "+
+      (noData?`${period} is still empty. Record your first transaction, then ask me about your balance, biggest expense, or 50/30/20 evaluation.`
+      :`Your ${period} balance is ${rpSigned(t.net)} from ${rp(t.masuk)} income and ${rp(t.keluar)} expenses. What should I break down first?`);
+  if(/who are you|your name/.test(q))
+    return "I am GAM, your assistant in GamMenkeu. I analyze the records you saved here: cash flow, expense categories, 50/30/20 budget, bills, and portfolio. Every calculation comes from your own data, not guesses.";
+  const catHit=[...CAT_OUT,...CAT_IN].find(c=>q.includes(c.toLowerCase())||q.includes(catEN(c).toLowerCase()));
+  if(catHit&&/(how much|total|expense|income|spent)/.test(q)){
+    const rows=t.list.filter(x=>x.kategori===catHit);
+    const sum=rows.reduce((a,x)=>a+Number(x.jumlah||0),0);
+    return rows.length
+      ?`${catEN(catHit)} in ${period}: ${rp(sum)} across ${rows.length} transactions. `+
+        (t.keluar?`That is ${(sum/t.keluar*100).toFixed(1)}% of your total expenses this month.`:"")
+      :`No ${catEN(catHit)} transactions in ${period} yet.`;
+  }
+  if(/buy|afford/.test(q)){
+    const amt=parseAmount(q.replace(/(\d)\.(\d)/g,"$1,$2").replace(/million/g,"juta").replace(/thousand/g,"ribu"));
+    if(amt){
+      const sisa=t.net-amt;
+      return `A price of ${rp(amt)} against your ${period} net balance of ${rpSigned(t.net)}. `+
+        (sisa>=0?`Still safe, ${rp(sisa)} left afterwards. But check unpaid bills first: ${unpaid.length} items worth ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}.`
+        :`Not safe yet. You are ${rp(Math.abs(sisa))} short this month. Postpone it, or trim wants, currently ${rp(kei)}.`);
+    }
+    return "Give me the amount, for example: can I buy shoes for 1.5 million? I will compare it with your balance and bills.";
+  }
+  if(/emergency fund/.test(q)){
+    const base=t.keluar||0;
+    return base
+      ?`Your ${period} expenses are ${rp(base)}. A healthy emergency fund is 3 to 6 times monthly expenses: ${rp(base*3)} to ${rp(base*6)}. `+
+        (t.net>0?`With a surplus of ${rp(t.net)} per month, the lower target takes about ${Math.max(1,Math.ceil(base*3/t.net))} months if you set it aside consistently.`:"There is no surplus this month, so close the deficit first.")
+      :`No expenses recorded in ${period} yet, so I cannot calculate an emergency fund target. Record your expenses first.`;
+  }
+  if(/50|budget/.test(q)){
+    if(noData)return `No transactions in ${period} yet, so the 50/30/20 evaluation cannot be calculated.`;
+    return `50/30/20 evaluation for ${period}, based on ${rp(t.masuk)} income.\n`+
+      `Essentials ${rp(keb)} of ${rp(t.masuk*.5)} target (${t.masuk?(keb/t.masuk*100).toFixed(1):0}%).\n`+
+      `Wants ${rp(kei)} of ${rp(t.masuk*.3)} target (${t.masuk?(kei/t.masuk*100).toFixed(1):0}%).\n`+
+      `Savings and investment ${rp(tab)} of ${rp(t.masuk*.2)} target (${t.masuk?(tab/t.masuk*100).toFixed(1):0}%).\n`+
+      (kei>t.masuk*.3?"Wants exceed the target. That is the first thing to trim next month."
+        :tab<t.masuk*.2?"Savings have not reached the target. Move the difference at the start of the month, before wants spending."
+        :"The proportions are healthy. Keep this pattern.");
+  }
+  if(/compare|last month|trend/.test(q)){
+    const prev=prevPeriod(state.period);const p=monthTotals(prev);
+    if(!p.list.length)return `No data for ${monthName(prev,"en")} to compare with ${period}.`;
+    const dIn=t.masuk-p.masuk,dOut=t.keluar-p.keluar,dNet=t.net-p.net;
+    return `Comparing ${period} with ${monthName(prev,"en")}.\n`+
+      `Income ${rp(t.masuk)}, ${dIn>=0?"up":"down"} ${rp(Math.abs(dIn))}.\n`+
+      `Expenses ${rp(t.keluar)}, ${dOut>=0?"up":"down"} ${rp(Math.abs(dOut))}.\n`+
+      `Net balance ${rpSigned(t.net)}, ${dNet>=0?"better":"worse"} by ${rp(Math.abs(dNet))} than last month.`;
+  }
+  if(/bill|plan|due|commitment/.test(q)){
+    if(!unpaid.length)return "No unpaid bills or plans. All clear.";
+    return `You have ${unpaid.length} unpaid commitments totaling ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}.\n`+
+      unpaid.slice(0,5).map(r=>`${r.nama}: ${rp(r.estimasi)}, due ${dateName(r.tanggal,"en")}.`).join("\n")+
+      (unpaid.length>5?`\nAnd ${unpaid.length-5} more in the Plans menu.`:"");
+  }
+  if(/portfolio|investment|asset|stock/.test(q)){
+    if(!state.inv.length)return "No portfolio instruments recorded yet. Add them in the Portfolio menu and I will calculate capital, current value, and returns.";
+    const gain=nilai-modal;
+    const best=[...state.inv].sort((a,b)=>(b.nilaiSekarang-b.modal)-(a.nilaiSekarang-a.modal))[0];
+    return `Your portfolio is worth ${rp(nilai)} from ${rp(modal)} capital, a return of ${rpSigned(gain)} (${modal?(gain/modal*100).toFixed(1):"0.0"}%).\n`+
+      `Best contributor: ${best.nama}, ${rpSigned(best.nilaiSekarang-best.modal)}.\n`+
+      `Selected risk profile: ${catEN((RISK[state.risk]||RISK.moderat).label)}. Allocation guidance is in the Portfolio menu.`;
+  }
+  if(/biggest|largest|category|overspend/.test(q)){
+    if(!cats.length)return `No expenses in ${period} yet.`;
+    return `Biggest expenses in ${period}:\n`+
+      cats.slice(0,3).map((c,i)=>`${i+1}. ${catEN(c.name)} ${rp(c.value)} (${c.pct.toFixed(1)}% of expenses).`).join("\n")+
+      `\nTotal expenses ${rp(t.keluar)}. `+
+      (cats[0].name==="Tabungan/Investasi"
+        ?"Your biggest item is savings and investment. That is a good habit, keep it."
+        :`Trim just 10% from ${catEN(cats[0].name)} and you save ${rp(cats[0].value*.1)} this month.`);
+  }
+  if(/save|saving tips|efficient|advice|tips/.test(q)){
+    if(noData)return `No data in ${period} yet. Record your transactions first and my advice will be based on real numbers.`;
+    const tips=[];
+    if(cats.length&&cats[0].name!=="Tabungan/Investasi")tips.push(`Biggest item is ${catEN(cats[0].name)} at ${rp(cats[0].value)}. Aim 10% lower, saving ${rp(cats[0].value*.1)}.`);
+    if(kei>t.masuk*.3)tips.push(`Wants at ${rp(kei)} exceed 30% of income (${rp(t.masuk*.3)}). That is the leak.`);
+    if(tab<t.masuk*.2)tips.push(`Savings are ${rp(tab)} against a ${rp(t.masuk*.2)} target. Auto-debit at month start beats leftovers at month end.`);
+    if(unpaid.length)tips.push(`${unpaid.length} unpaid commitments worth ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}. Secure those before other spending.`);
+    if(t.net>0)tips.push(`Surplus of ${rp(t.net)} this month. Move it to your emergency fund or investments now, not at month end.`);
+    return "Here is what I see in your data:\n"+tips.map((s,i)=>`${i+1}. ${s}`).join("\n");
+  }
+  if(/latest|recent|last transaction/.test(q)){
+    const recent=[...t.list].sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal))).slice(0,5);
+    if(!recent.length)return `No transactions in ${period} yet.`;
+    return `Your latest transactions in ${period}:\n`+
+      recent.map(x=>`${dateName(x.tanggal,"en")} · ${x.keterangan||catEN(x.kategori)} · ${x.jenis==="pemasukan"?"+":"-"}${rp(x.jumlah)}.`).join("\n");
+  }
+  if(/savings ratio|save rate/.test(q))
+    return `Your ${period} savings ratio is ${t.rasio.toFixed(1)}%, from ${rp(t.masuk)} income and ${rp(t.keluar)} expenses. `+
+      `Savings and investment recorded: ${rp(tab)}, against a 20% target of ${rp(t.masuk*.2)}. `+
+      (t.rasio>=20?"Above 20%, that is healthy.":t.rasio>0?"Still below 20%, raise it gradually from wants.":"Nothing left this month, focus on closing the deficit first.");
+  if(/balance|left|money/.test(q))
+    return `Net balance for ${period}: ${rpSigned(t.net)}. Income ${rp(t.masuk)}, expenses ${rp(t.keluar)}, savings ratio ${t.rasio.toFixed(1)}%. `+
+      (t.net>=0?"Surplus. Want help allocating the rest? Ask about emergency funds or portfolio."
+        :"Deficit this month. Ask me about your biggest expense and we will find what to trim.");
+  if(/income|salary|earned/.test(q))
+    return `Total income in ${period}: ${rp(t.masuk)} across ${t.list.filter(x=>x.jenis==="pemasukan").length} transactions. `+
+      (t.masuk?`After ${rp(t.keluar)} expenses, ${rpSigned(t.net)} remains.`:"No income recorded this period yet.");
+  if(/expense|spent|spending/.test(q))
+    return `Total expenses in ${period}: ${rp(t.keluar)} across ${t.list.filter(x=>x.jenis==="pengeluaran").length} transactions.`+
+      (cats.length?` Biggest is ${catEN(cats[0].name)} at ${rp(cats[0].value)} (${cats[0].pct.toFixed(1)}%).`:"");
+  if(/summary|analyze|condition|how am i/.test(q)){
+    if(noData)return `${period} is still empty. Record your income and expenses, then I can analyze them.`;
+    return `${period} condition: income ${rp(t.masuk)}, expenses ${rp(t.keluar)}, net balance ${rpSigned(t.net)}, savings ratio ${t.rasio.toFixed(1)}%.\n`+
+      (cats.length?`Biggest expense: ${catEN(cats[0].name)} ${rp(cats[0].value)}.\n`:"")+
+      `Unpaid commitments: ${unpaid.length} items worth ${rp(unpaid.reduce((a,r)=>a+Number(r.estimasi||0),0))}.\n`+
+      (t.net>=0?"Surplus this month. Allocate the rest to your emergency fund or investments per your risk profile."
+        :"Deficit this month. Check wants and nearest bills first, those are the two biggest pressures.");
+  }
+  return "I can answer from your cash book. Try asking:\n"+
+    "What is my balance this month?\nWhat is my biggest expense?\nHow is my 50/30/20 evaluation?\n"+
+    "Compare with last month.\nWhat is my nearest bill?\nCan I buy shoes for 1.5 million?\n"+
+    "What is my emergency fund target?\nHow is my portfolio?";
+}
 function viewChat(){
   return `<section class="view active rise" id="view-aiChat">
     ${masthead("Tanya GAM","Aku membaca buku kasmu dan menjawab dari angka yang kamu catat sendiri. Saldo, kategori, 50/30/20, tagihan, portofolio.")}
@@ -1182,7 +1405,7 @@ async function sendChat(prompt){
   const text=String(prompt||"").trim();if(!text||state.chatBusy)return;
   state.chat.push({role:"user",content:text});state.chatBusy=true;render();
   await new Promise(r=>setTimeout(r,550));
-  try{state.chat.push({role:"model",content:museAnswer(text)})}
+  try{state.chat.push({role:"model",content:state.lang==="en"?museAnswerEN(text):museAnswer(text)})}
   catch{state.chat.push({role:"model",content:"Maaf, hitunganku tersendat. Coba tanya dengan cara lain, contoh: saldomu berapa?"})}
   state.chatBusy=false;render();
   $("#chat-input")?.focus();
