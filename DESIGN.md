@@ -54,6 +54,9 @@ gammenkeu_theme, gammenkeu_premium_unlocked), and the POST /api/chat payload
 shape for the Gemini consultant, with an honest local analysis fallback when
 the server is not reachable.
 
-Not carried: Firebase login and cloud sync, Excel and PDF export generators.
-CSV export and print report replace them in this standalone build. OCR struk
-runs through Tesseract.js in the browser.
+Firebase login restored: email and password sign in, register, guest mode,
+logout, and Firestore sync on the original schema
+(artifacts/keuanganku-pribadi/users/{uid}/transaksi, investasi, rencana,
+profile), with rencana fields written in both old and new names.
+Not carried: Excel and PDF export generators. CSV export and print report
+replace them in this build. OCR struk runs through Tesseract.js.

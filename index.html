@@ -76,7 +76,7 @@ main{padding:28px clamp(16px,3.5vw,48px) 96px;min-width:0}
 .topbar .spacer{flex:1}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label{font-size:14px;font-weight:700}
-input[type="text"],input[type="number"],input[type="date"],input[type="month"],input[type="search"],select,textarea{
+input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="date"],input[type="month"],input[type="search"],select,textarea{
   min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:var(--radius);background:var(--surface);width:100%}
 textarea{min-height:96px;resize:vertical}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
@@ -265,6 +265,27 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
 .footer-word{font-family:var(--font-display);font-size:clamp(56px,10vw,150px);line-height:1;color:var(--surface-2);white-space:nowrap;overflow:hidden;margin-top:28px;user-select:none}
 .footer-word .glyph{display:inline-block;transition:transform .2s ease,color .2s ease}
 .footer-word .glyph:hover{transform:translateY(-10px) rotate(-4deg);color:var(--accent)}
+/* Auth */
+.auth-overlay{position:fixed;inset:0;z-index:100;background:var(--paper);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.auth-overlay[hidden]{display:none}
+.auth-brand{background:var(--rail);color:var(--on-rail);padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.auth-brand .wordmark{font-size:clamp(34px,4vw,54px)}
+.auth-brand h2{font-size:clamp(38px,4.6vw,68px);max-width:12ch}
+.auth-brand p{color:var(--on-rail-muted);max-width:44ch;font-size:18px}
+.auth-panel{display:grid;place-items:center;padding:28px 20px;overflow-y:auto}
+.auth-card{width:min(440px,100%)}
+.auth-card h2{font-size:40px;margin-bottom:8px}
+.auth-card .hint{color:var(--muted);margin-bottom:22px}
+.auth-error{background:var(--red-soft);color:var(--red);border-radius:var(--radius);padding:14px 16px;font-weight:700;margin-bottom:16px}
+.auth-error[hidden]{display:none}
+.auth-switch{margin-top:18px;color:var(--muted)}
+.auth-switch button{border:0;background:none;color:var(--accent);font-weight:800;padding:8px 4px;min-height:44px}
+@media (max-width:760px){
+  .auth-overlay{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .auth-brand{padding:24px 20px;gap:14px}
+  .auth-brand h2{display:none}
+  .auth-brand p{font-size:15px}
+}
 @media print{
   .rail,.bottom-nav,.topbar,.ticker,.no-print{display:none!important}
   .shell{grid-template-columns:1fr}
@@ -287,7 +308,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
       <button class="btn btn-rail" type="button" data-quick="pengeluaran">Catat pengeluaran</button>
       <button class="btn btn-rail" type="button" data-quick="pemasukan">Catat pemasukan</button>
       <button class="btn btn-rail" type="button" id="theme-toggle">Mode gelap</button>
-      <p class="status" id="access-status">Mode tamu. Data tersimpan di perangkat ini.</p>
+      <button class="btn btn-rail" type="button" id="auth-rail-btn">Masuk</button>
+      <p class="status" id="access-status">Memuat sesi.</p>
     </div>
   </header>
 
@@ -300,6 +322,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
       <div class="spacer"></div>
       <button class="btn btn-ghost btn-small" type="button" id="export-csv">Ekspor CSV</button>
       <button class="btn btn-ghost btn-small" type="button" id="print-report">Cetak laporan</button>
+      <button class="btn btn-ghost btn-small" type="button" id="auth-top-btn">Masuk</button>
       <button class="btn btn-accent btn-small" type="button" data-quick="pengeluaran">Entri baru</button>
     </div>
     <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
@@ -311,6 +334,31 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Navigasi utama" id="bottom-nav"></nav>
+<div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <div class="auth-brand">
+    <p class="wordmark" id="auth-wordmark">GamMenkeu</p>
+    <div><h2>Buku kas Anda, tersimpan aman.</h2>
+    <p style="margin-top:16px">Sistem pembukuan arus kas dan analisis finansial. Masuk untuk menyinkronkan catatan ke akun Anda, atau lanjut sebagai tamu di perangkat ini.</p></div>
+    <p>Arus kas · Anggaran 50/30/20 · Portofolio · Tagihan</p>
+  </div>
+  <div class="auth-panel">
+    <div class="auth-card">
+      <h2 id="auth-title">Masuk ke GamMenkeu</h2>
+      <p class="hint" id="auth-hint">Memuat sesi Anda.</p>
+      <p class="auth-error" id="auth-error" role="alert" hidden></p>
+      <form class="stack" id="auth-form">
+        <div class="field"><label for="auth-email">Alamat email</label>
+          <input type="email" id="auth-email" placeholder="nama@domain.com" autocomplete="email" required></div>
+        <div class="field"><label for="auth-password">Kata sandi</label>
+          <input type="password" id="auth-password" placeholder="Kata sandi Anda" autocomplete="current-password" required minlength="6"></div>
+        <button class="btn btn-accent" type="submit" id="auth-submit">Masuk</button>
+        <button class="btn btn-ghost" type="button" id="auth-guest">Mode tamu, demo langsung</button>
+      </form>
+      <p class="auth-switch"><span id="auth-switch-text">Belum punya akun?</span>
+        <button type="button" id="auth-toggle">Daftar akun baru</button></p>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title">
   <h2 id="confirm-title">Hapus catatan ini?</h2>
@@ -337,7 +385,8 @@ const dateName=iso=>new Date(iso+"T00:00:00").toLocaleDateString("id-ID",{day:"n
 function load(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 function save(){localStorage.setItem("gammenkeu_tx",JSON.stringify(state.tx));
   localStorage.setItem("gammenkeu_inv",JSON.stringify(state.inv));
-  localStorage.setItem("gammenkeu_rec",JSON.stringify(state.rec));}
+  localStorage.setItem("gammenkeu_rec",JSON.stringify(state.rec));
+  if(state.user&&window.__gamCloudSave)window.__gamCloudSave(state);}
 
 const state={
   view:"dashboard",
@@ -351,7 +400,9 @@ const state={
   filterJenis:"semua",filterKategori:"semua",search:"",
   formJenis:"pengeluaran",editInvId:null,
   chat:[{role:"model",content:"Halo, saya konsultan keuangan GamMenkeu. Saya dapat menganalisis arus kas, evaluasi 50/30/20, efisiensi pengeluaran, dan strategi portofolio dari catatan Anda."}],
-  chatBusy:false
+  chatBusy:false,
+  user:null,guest:localStorage.getItem("gammenkeu_demo_mode")==="true",
+  authMode:"login",authBusy:false
 };
 
 const NAV=[
@@ -397,9 +448,13 @@ function renderNav(){
   $("#rail-nav").innerHTML=html;
   $("#bottom-nav").innerHTML=NAV.map(n=>`<button type="button" data-nav="${n.id}" ${state.view===n.id?'aria-current="page"':""}>
     ${icon(n.icon)}<span>${n.label.replace("Konsultan AI","Konsultan")}</span></button>`).join("");
-  $("#access-status").textContent=state.premium
-    ?"Portofolio terbuka. Data tersimpan di perangkat ini."
-    :"Mode tamu. Data tersimpan di perangkat ini.";
+  $("#access-status").textContent=state.user
+    ?state.user.email+" · tersinkron ke akun Anda."
+    :state.guest?"Pengguna tamu. Penyimpanan lokal di perangkat ini."
+    :"Belum masuk.";
+  const authLabel=state.user?"Keluar sesi":"Masuk";
+  $("#auth-rail-btn").textContent=authLabel;
+  $("#auth-top-btn").textContent=authLabel;
 }
 function renderTicker(){
   const t=totals();
@@ -863,6 +918,60 @@ function quickEntry(jenis){state.formJenis=jenis;go("transaksi");
 </script>
 <script>
 "use strict";
+/* Auth UI */
+function authError(msg){const el=$("#auth-error");el.textContent=msg||"";el.hidden=!msg}
+function showAuth(show){
+  $("#auth-overlay").hidden=!show;
+  if(show)setTimeout(()=>$("#auth-email")?.focus(),60);
+}
+function setAuthMode(mode){
+  state.authMode=mode;authError("");
+  $("#auth-title").textContent=mode==="login"?"Masuk ke GamMenkeu":"Daftar akun baru";
+  $("#auth-hint").textContent=mode==="login"
+    ?"Masuk untuk memuat buku kas dari akun Anda."
+    :"Buat akun agar buku kas tersinkron antar perangkat.";
+  $("#auth-submit").textContent=mode==="login"?"Masuk":"Daftar";
+  $("#auth-switch-text").textContent=mode==="login"?"Belum punya akun?":"Sudah punya akun?";
+  $("#auth-toggle").textContent=mode==="login"?"Daftar akun baru":"Masuk";
+  $("#auth-password").autocomplete=mode==="login"?"current-password":"new-password";
+}
+function enterGuest(){
+  state.guest=true;localStorage.setItem("gammenkeu_demo_mode","true");
+  showAuth(false);render();toast("Mode tamu aktif. Data tersimpan di perangkat ini.");
+}
+window.__gamOnAuth=(user)=>{
+  state.user=user;
+  if(user){
+    state.guest=false;localStorage.removeItem("gammenkeu_demo_mode");
+    showAuth(false);render();
+    toast("Masuk sebagai "+user.email+". Menyinkronkan buku kas.");
+  }else{
+    render();
+    if(!state.guest){setAuthMode(state.authMode);showAuth(true)}
+  }
+};
+window.__gamOnCloudData=(data)=>{
+  if(data.tx)state.tx=data.tx;
+  if(data.inv)state.inv=data.inv;
+  if(data.rec)state.rec=data.rec;
+  if(typeof data.premium==="boolean"){
+    state.premium=data.premium;
+    localStorage.setItem("gammenkeu_premium_unlocked",String(data.premium));
+  }
+  localStorage.setItem("gammenkeu_tx",JSON.stringify(state.tx));
+  localStorage.setItem("gammenkeu_inv",JSON.stringify(state.inv));
+  localStorage.setItem("gammenkeu_rec",JSON.stringify(state.rec));
+  render();
+};
+if(state.guest)showAuth(false);
+setTimeout(()=>{
+  if(state.user||state.guest)return;
+  if(!window.__gamSignIn)
+    $("#auth-hint").textContent="Layanan masuk belum termuat. Periksa koneksi, muat ulang, atau lanjut mode tamu.";
+  else if($("#auth-hint").textContent==="Memuat sesi Anda.")
+    $("#auth-hint").textContent="Masuk untuk memuat buku kas dari akun Anda, atau lanjut sebagai tamu.";
+},6000);
+
 let pendingDelete=null;
 function askDelete(text,fn){pendingDelete=fn;$("#confirm-text").textContent=text;
   const d=$("#confirm-dialog");if(typeof d.showModal==="function")d.showModal();else if(confirm(text))fn()}
@@ -886,7 +995,18 @@ function loadSample(){
   save();render();toast("Data contoh dimuat. Hapus kapan pun dari buku kas.");
 }
 
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#auth-guest")){enterGuest();return}
+  if(e.target.closest("#auth-toggle")){
+    setAuthMode(state.authMode==="login"?"register":"login");return}
+  if(e.target.closest("#auth-rail-btn")||e.target.closest("#auth-top-btn")){
+    if(state.user){
+      askDelete("Anda akan mengakhiri sesi kerja saat ini.",async()=>{
+        try{await window.__gamSignOut?.()}catch{toast("Keluar gagal. Coba lagi.")}
+      });
+    }else{state.guest=false;localStorage.removeItem("gammenkeu_demo_mode");
+      setAuthMode("login");showAuth(true)}
+    return}
   const nav=e.target.closest("[data-nav]");if(nav){go(nav.dataset.nav);return}
   const quick=e.target.closest("[data-quick]");if(quick){quickEntry(quick.dataset.quick);return}
   if(e.target.closest("#load-sample")){loadSample();return}
@@ -928,8 +1048,21 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#mutasi-btn")){$("#mutasi-file").click();return}
 });
 
-document.addEventListener("submit",e=>{
+document.addEventListener("submit",async e=>{
   e.preventDefault();
+  if(e.target.id==="auth-form"){
+    if(state.authBusy)return;
+    if(!window.__gamSignIn){authError("Layanan masuk belum termuat. Periksa koneksi, atau lanjut mode tamu.");return}
+    state.authBusy=true;authError("");
+    const btn=$("#auth-submit");btn.disabled=true;
+    btn.textContent=state.authMode==="login"?"Memproses masuk...":"Memproses daftar...";
+    try{
+      await window.__gamSignIn($("#auth-email").value.trim(),$("#auth-password").value,state.authMode);
+      $("#auth-password").value="";
+    }catch(err){authError(err.message)}
+    finally{state.authBusy=false;btn.disabled=false;setAuthMode(state.authMode)}
+    return;
+  }
   if(e.target.id==="tx-form"){
     const jumlah=Number($("#tx-amount").value);
     if(!jumlah||jumlah<=0){toast("Nominal harus lebih dari nol.");return}
@@ -957,7 +1090,8 @@ document.addEventListener("submit",e=>{
     if(!username){$("#gate-status").textContent="Masukkan username Instagram Anda.";return}
     localStorage.setItem("gammenkeu_ig_username",username);
     localStorage.setItem("gammenkeu_premium_unlocked","true");
-    state.premium=true;render();toast("Portofolio terbuka. Selamat datang, @"+username+".");
+    state.premium=true;window.__gamSaveProfile?.(username);
+    render();toast("Portofolio terbuka. Selamat datang, @"+username+".");
   }
   if(e.target.id==="chat-form"){sendChat($("#chat-input").value)}
 });
@@ -1083,6 +1217,123 @@ document.addEventListener("submit",e=>{
 });
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-pay-plan]"))confettiBurst();
+});
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut}
+  from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc}
+  from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyBxwN5P7zn9dtGCjiDCyJishXmT3YfFBIQ",
+  authDomain:"keuanganku-35536.firebaseapp.com",
+  databaseURL:"https://keuanganku-35536-default-rtdb.firebaseio.com",
+  projectId:"keuanganku-35536",
+  storageBucket:"keuanganku-35536.firebasestorage.app",
+  messagingSenderId:"823035782464",
+  appId:"1:823035782464:web:0463b9b3e1bdfa0d95c6a5",
+  measurementId:"G-VRSCP7ZHD7"
+};
+const APP_ID="keuanganku-pribadi";
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+let currentUser=null;
+let unsubs=[];
+let synced={transaksi:{},investasi:{},rencana:{}};
+
+const AUTH_ERRORS={
+  "auth/invalid-credential":"Email atau kata sandi salah. Periksa lagi.",
+  "auth/user-not-found":"Akun tidak ditemukan. Daftar terlebih dahulu.",
+  "auth/wrong-password":"Kata sandi salah. Periksa lagi.",
+  "auth/email-already-in-use":"Email sudah terdaftar. Masuk saja.",
+  "auth/weak-password":"Kata sandi minimal 6 karakter.",
+  "auth/invalid-email":"Format email tidak valid.",
+  "auth/network-request-failed":"Koneksi gagal. Periksa internet, lalu coba lagi.",
+  "auth/too-many-requests":"Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi."
+};
+window.__gamSignIn=async(email,password,mode)=>{
+  try{
+    if(mode==="register")await createUserWithEmailAndPassword(auth,email,password);
+    else await signInWithEmailAndPassword(auth,email,password);
+  }catch(err){throw new Error(AUTH_ERRORS[err.code]||"Masuk gagal. Coba lagi.")}
+};
+window.__gamSignOut=()=>signOut(auth);
+window.__gamSaveProfile=async(username)=>{
+  if(!currentUser)return;
+  try{await setDoc(doc(db,"artifacts",APP_ID,"users",currentUser.uid,"profile","info"),
+    {isPremium:true,followedInstagram:true,instagramUsername:"@"+username,
+     verifiedAt:new Date().toISOString()},{merge:true})}catch{}
+};
+
+function txPayload(t){return{jenis:t.jenis,tanggal:t.tanggal,kategori:t.kategori,
+  jumlah:Number(t.jumlah||0),keterangan:t.keterangan||""}}
+function invPayload(i){return{nama:i.nama,modal:Number(i.modal||0),nilaiSekarang:Number(i.nilaiSekarang||0)}}
+function recPayload(r){return{nama:r.nama,kategori:r.kategori,
+  harga:Number(r.estimasi??r.harga??0),estimasi:Number(r.estimasi??r.harga??0),
+  tanggalJatuhTempo:r.tanggal||r.tanggalJatuhTempo||"",tanggal:r.tanggal||r.tanggalJatuhTempo||"",
+  keterangan:r.catatan||r.keterangan||"",catatan:r.catatan||r.keterangan||"",
+  status:!!r.status,transaksiId:r.transaksiId||null}}
+function mapRec(r){return{id:r.id,nama:r.nama,kategori:r.kategori,
+  estimasi:Number(r.estimasi??r.harga??0),tanggal:r.tanggal||r.tanggalJatuhTempo||"",
+  catatan:r.catatan||r.keterangan||"",status:!!r.status,transaksiId:r.transaksiId||null}}
+
+window.__gamCloudSave=(state)=>{
+  if(!currentUser)return;
+  const uid=currentUser.uid;
+  const jobs=[
+    ["transaksi",state.tx,txPayload],["investasi",state.inv,invPayload],["rencana",state.rec,recPayload]
+  ];
+  for(const [name,items,payloadFn] of jobs){
+    const seen=new Set();
+    for(const item of items){
+      seen.add(item.id);
+      const payload=payloadFn(item);
+      const key=JSON.stringify(payload);
+      if(synced[name][item.id]!==key){
+        synced[name][item.id]=key;
+        setDoc(doc(db,"artifacts",APP_ID,"users",uid,name,item.id),payload)
+          .catch(()=>{delete synced[name][item.id]});
+      }
+    }
+    for(const id of Object.keys(synced[name])){
+      if(!seen.has(id)){
+        delete synced[name][id];
+        deleteDoc(doc(db,"artifacts",APP_ID,"users",uid,name,id)).catch(()=>{});
+      }
+    }
+  }
+};
+
+function listen(uid){
+  const base=["artifacts",APP_ID,"users",uid];
+  unsubs.push(onSnapshot(collection(db,...base,"transaksi"),snap=>{
+    const data=snap.docs.map(d=>({id:d.id,...d.data()}));
+    synced.transaksi=Object.fromEntries(data.map(t=>[t.id,JSON.stringify(txPayload(t))]));
+    window.__gamOnCloudData({tx:data});
+  },()=>{}));
+  unsubs.push(onSnapshot(collection(db,...base,"investasi"),snap=>{
+    const data=snap.docs.map(d=>({id:d.id,...d.data()}));
+    synced.investasi=Object.fromEntries(data.map(i=>[i.id,JSON.stringify(invPayload(i))]));
+    window.__gamOnCloudData({inv:data});
+  },()=>{}));
+  unsubs.push(onSnapshot(collection(db,...base,"rencana"),snap=>{
+    const data=snap.docs.map(d=>mapRec({id:d.id,...d.data()}));
+    synced.rencana=Object.fromEntries(data.map(r=>[r.id,JSON.stringify(recPayload(r))]));
+    window.__gamOnCloudData({rec:data});
+  },()=>{}));
+  unsubs.push(onSnapshot(doc(db,...base,"profile","info"),snap=>{
+    if(snap.exists())window.__gamOnCloudData({premium:!!snap.data().isPremium});
+  },()=>{}));
+}
+onAuthStateChanged(auth,user=>{
+  unsubs.forEach(u=>u());unsubs=[];
+  synced={transaksi:{},investasi:{},rencana:{}};
+  currentUser=user;
+  if(user)listen(user.uid);
+  window.__gamOnAuth(user?{uid:user.uid,email:user.email||"Pengguna akun"}:null);
 });
 </script>
 </body>
