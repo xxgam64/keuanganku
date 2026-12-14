@@ -414,6 +414,7 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
       </div>
       <div class="spacer"></div>
       <button class="btn btn-ghost btn-small" type="button" id="export-csv">Ekspor CSV</button>
+      <button class="btn btn-ghost btn-small" type="button" id="export-xlsx">Ekspor Excel</button>
       <button class="btn btn-ghost btn-small" type="button" id="print-report">Cetak laporan</button>
       <select id="lang-top" aria-label="Bahasa / Language" style="min-height:44px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;padding:0 10px">
         <option value="id">ID</option><option value="en">EN</option><option value="ko">한국어</option>
@@ -559,7 +560,7 @@ const I18N=[
 ["Buku kas pribadi, dirapikan seperti laporan keuangan.","Personal cash book, kept like a financial report."],
 ["Pintasan entri","Quick entry"],["Catat pengeluaran","Record expense"],["Catat pemasukan","Record income"],
 ["Mode gelap","Dark mode"],["Mode terang","Light mode"],["Keluar sesi","Log out"],["Masuk","Log in"],
-["Periode aktif","Active period"],["Ekspor CSV","Export CSV"],["Cetak laporan","Print report"],["Entri baru","New entry"],
+["Periode aktif","Active period"],["Ekspor CSV","Export CSV"],["Ekspor Excel","Export Excel"],["Cetak laporan","Print report"],["Entri baru","New entry"],
 ["Angka di halaman ini berasal dari catatan Anda sendiri.","Every figure on this page comes from your own records."],
 ["Memuat sesi.","Loading session."],["Pengguna tamu. Penyimpanan lokal di perangkat ini.","Guest user. Local storage on this device."],
 ["tersinkron ke akun Anda.","synced to your account."],["Belum masuk.","Not signed in."],
@@ -743,7 +744,7 @@ ko:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"개인 가계부, 재무 보고서처럼 정리됩니다.",
 "Pintasan entri":"빠른 입력","Catat pengeluaran":"지출 기록","Catat pemasukan":"수입 기록",
 "Mode gelap":"다크 모드","Mode terang":"라이트 모드","Keluar sesi":"로그아웃","Masuk":"로그인",
-"Periode aktif":"활성 기간","Ekspor CSV":"CSV 내보내기","Cetak laporan":"보고서 인쇄","Entri baru":"새 항목",
+"Periode aktif":"활성 기간","Ekspor CSV":"CSV 내보내기","Ekspor Excel":"Excel 내보내기","Cetak laporan":"보고서 인쇄","Entri baru":"새 항목",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"이 페이지의 모든 숫자는 본인의 기록에서 나옵니다.",
 "Memuat sesi.":"세션 불러오는 중.","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"게스트 사용자. 이 기기에 로컬 저장됩니다.",
 "tersinkron ke akun Anda.":"계정에 동기화됨.","Belum masuk.":"로그인하지 않음.",
@@ -814,7 +815,7 @@ zh:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"个人账本，像财务报告一样整洁。",
 "Pintasan entri":"快速录入","Catat pengeluaran":"记录支出","Catat pemasukan":"记录收入",
 "Mode gelap":"深色模式","Mode terang":"浅色模式","Keluar sesi":"退出登录","Masuk":"登录",
-"Periode aktif":"当前期间","Ekspor CSV":"导出 CSV","Cetak laporan":"打印报告","Entri baru":"新条目",
+"Periode aktif":"当前期间","Ekspor CSV":"导出 CSV","Ekspor Excel":"导出 Excel","Cetak laporan":"打印报告","Entri baru":"新条目",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"本页所有数字均来自您自己的记录。",
 "Memuat sesi.":"正在加载会话。","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"访客用户。数据保存在此设备本地。",
 "tersinkron ke akun Anda.":"已同步到您的账户。","Belum masuk.":"尚未登录。",
@@ -885,7 +886,7 @@ ja:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"個人の家計簿、財務報告書のように整理。",
 "Pintasan entri":"クイック入力","Catat pengeluaran":"支出を記録","Catat pemasukan":"収入を記録",
 "Mode gelap":"ダークモード","Mode terang":"ライトモード","Keluar sesi":"ログアウト","Masuk":"ログイン",
-"Periode aktif":"対象期間","Ekspor CSV":"CSV出力","Cetak laporan":"レポート印刷","Entri baru":"新規入力",
+"Periode aktif":"対象期間","Ekspor CSV":"CSV出力","Ekspor Excel":"Excel出力","Cetak laporan":"レポート印刷","Entri baru":"新規入力",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"このページの数字はすべて自分の記録からです。",
 "Memuat sesi.":"セッション読み込み中。","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"ゲストユーザー。この端末にローカル保存。",
 "tersinkron ke akun Anda.":"アカウントに同期済み。","Belum masuk.":"未ログイン。",
@@ -956,7 +957,7 @@ ms:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"Buku tunai peribadi, disusun seperti laporan kewangan.",
 "Pintasan entri":"Pintasan entri","Catat pengeluaran":"Rekod perbelanjaan","Catat pemasukan":"Rekod pendapatan",
 "Mode gelap":"Mod gelap","Mode terang":"Mod terang","Keluar sesi":"Log keluar","Masuk":"Log masuk",
-"Periode aktif":"Tempoh aktif","Ekspor CSV":"Eksport CSV","Cetak laporan":"Cetak laporan","Entri baru":"Entri baharu",
+"Periode aktif":"Tempoh aktif","Ekspor CSV":"Eksport CSV","Ekspor Excel":"Eksport Excel","Cetak laporan":"Cetak laporan","Entri baru":"Entri baharu",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"Semua angka di halaman ini berasal daripada rekod anda sendiri.",
 "Memuat sesi.":"Memuatkan sesi.","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"Pengguna tetamu. Storan setempat pada peranti ini.",
 "tersinkron ke akun Anda.":"disegerakkan ke akaun anda.","Belum masuk.":"Belum log masuk.",
@@ -2048,6 +2049,172 @@ $("#export-csv").addEventListener("click",()=>{
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
   a.download="gammenkeu-buku-kas.csv";a.click();URL.revokeObjectURL(a.href);
   toast("CSV buku kas diunduh.");
+});
+/* Excel export for the active period. The workbook is written directly as
+   OOXML in the browser, so it needs no CDN library and works offline in
+   this single file. Amounts and dates stay real Excel values. */
+const XLSX_T={
+id:{summary:"Ringkasan",transactions:"Transaksi",categories:"Kategori",period:"Periode",
+ income:"Total pemasukan",expense:"Total pengeluaran",net:"Saldo bersih",ratio:"Rasio tabungan",
+ txCount:"Jumlah transaksi",incomeCount:"Catatan pemasukan",expenseCount:"Catatan pengeluaran",
+ date:"Tanggal",type:"Jenis",category:"Kategori",note:"Keterangan",amount:"Jumlah",
+ share:"Porsi",count:"Transaksi",typeIncome:"Pemasukan",typeExpense:"Pengeluaran",
+ empty:"Belum ada transaksi pada periode ini, jadi file Excel tidak dibuat.",
+ done:"File Excel periode ini diunduh."},
+en:{summary:"Summary",transactions:"Transactions",categories:"Categories",period:"Period",
+ income:"Total income",expense:"Total expenses",net:"Net balance",ratio:"Savings ratio",
+ txCount:"Transactions",incomeCount:"Income records",expenseCount:"Expense records",
+ date:"Date",type:"Type",category:"Category",note:"Note",amount:"Amount",
+ share:"Share",count:"Transactions",typeIncome:"Income",typeExpense:"Expense",
+ empty:"No transactions this period, so no Excel file was created.",
+ done:"Excel file for this period downloaded."},
+ko:{summary:"요약",transactions:"거래",categories:"카테고리",period:"기간",
+ income:"총수입",expense:"총지출",net:"순잔액",ratio:"저축률",
+ txCount:"거래 수",incomeCount:"수입 기록",expenseCount:"지출 기록",
+ date:"날짜",type:"유형",category:"카테고리",note:"메모",amount:"금액",
+ share:"비율",count:"거래",typeIncome:"수입",typeExpense:"지출",
+ empty:"이 기간의 거래가 없어 Excel 파일을 만들지 않았습니다.",
+ done:"이 기간의 Excel 파일을 다운로드했습니다."},
+zh:{summary:"摘要",transactions:"交易",categories:"类别",period:"期间",
+ income:"总收入",expense:"总支出",net:"净余额",ratio:"储蓄率",
+ txCount:"交易数",incomeCount:"收入记录",expenseCount:"支出记录",
+ date:"日期",type:"类型",category:"类别",note:"备注",amount:"金额",
+ share:"占比",count:"交易",typeIncome:"收入",typeExpense:"支出",
+ empty:"此期间没有交易，因此未创建 Excel 文件。",
+ done:"本期 Excel 文件已下载。"},
+ja:{summary:"概要",transactions:"取引",categories:"カテゴリ",period:"期間",
+ income:"総収入",expense:"総支出",net:"純残高",ratio:"貯蓄率",
+ txCount:"取引数",incomeCount:"収入記録",expenseCount:"支出記録",
+ date:"日付",type:"種類",category:"カテゴリ",note:"メモ",amount:"金額",
+ share:"割合",count:"取引",typeIncome:"収入",typeExpense:"支出",
+ empty:"この期間の取引がないため、Excelファイルは作成されませんでした。",
+ done:"この期間のExcelファイルをダウンロードしました。"},
+ms:{summary:"Ringkasan",transactions:"Transaksi",categories:"Kategori",period:"Tempoh",
+ income:"Jumlah pendapatan",expense:"Jumlah perbelanjaan",net:"Baki bersih",ratio:"Nisbah simpanan",
+ txCount:"Bilangan transaksi",incomeCount:"Rekod pendapatan",expenseCount:"Rekod perbelanjaan",
+ date:"Tarikh",type:"Jenis",category:"Kategori",note:"Keterangan",amount:"Jumlah",
+ share:"Bahagian",count:"Transaksi",typeIncome:"Pendapatan",typeExpense:"Perbelanjaan",
+ empty:"Tiada transaksi tempoh ini, jadi fail Excel tidak dibuat.",
+ done:"Fail Excel tempoh ini dimuat turun."}
+};
+const xmlEsc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"");
+const colName=i=>{let n="";for(i++;i>0;i=Math.floor((i-1)/26))n=String.fromCharCode(65+(i-1)%26)+n;return n};
+/* Cell: plain value is text, {n,fmt} is a number, fmt 1 money, 2 date, 3 percent */
+function xlsxSheet(rows,widths,freeze,filterRef){
+  const body=rows.map((row,r)=>"<row r=\""+(r+1)+"\">"+row.map((cell,c)=>{
+    if(cell===null||cell===undefined||cell==="")return "";
+    const ref=colName(c)+(r+1);
+    if(typeof cell==="object"){
+      const style=cell.fmt?` s="${cell.fmt}"`:"";
+      return `<c r="${ref}"${style}><v>${cell.n}</v></c>`;
+    }
+    const style=r===0?' s="4"':"";
+    return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${xmlEsc(cell)}</t></is></c>`;
+  }).join("")+"</row>").join("");
+  const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  const view=freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:"";
+  const filter=filterRef?`<autoFilter ref="${filterRef}"/>`:"";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${view}<cols>${cols}</cols><sheetData>${body}</sheetData>${filter}</worksheet>`;
+}
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;
+  for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(bytes){let c=0xFFFFFFFF;
+  for(const b of bytes)c=CRC_TABLE[(c^b)&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+/* Stored (uncompressed) zip: small files, no compression library needed */
+function zipStore(files){
+  const enc=new TextEncoder(),chunks=[],central=[];let offset=0;
+  const now=new Date();
+  const dosTime=(now.getHours()<<11)|(now.getMinutes()<<5)|Math.floor(now.getSeconds()/2);
+  const dosDate=((Math.max(0,now.getFullYear()-1980))<<9)|((now.getMonth()+1)<<5)|now.getDate();
+  for(const [name,text] of files){
+    const nameBytes=enc.encode(name),data=enc.encode(text),crc=crc32(data);
+    const head=new DataView(new ArrayBuffer(30));
+    head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(6,0x0800,true);
+    head.setUint16(8,0,true);head.setUint16(10,dosTime,true);head.setUint16(12,dosDate,true);
+    head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);
+    head.setUint16(26,nameBytes.length,true);head.setUint16(28,0,true);
+    chunks.push(new Uint8Array(head.buffer),nameBytes,data);
+    const cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+    cen.setUint16(8,0x0800,true);cen.setUint16(10,0,true);cen.setUint16(12,dosTime,true);
+    cen.setUint16(14,dosDate,true);cen.setUint32(16,crc,true);
+    cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,nameBytes.length,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),nameBytes);
+    offset+=30+nameBytes.length+data.length;
+  }
+  const centralSize=central.reduce((a,c)=>a+c.length,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],
+    {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function buildXlsx(lang){
+  const T=XLSX_T[lang]||XLSX_T.id;
+  const t=totals();
+  const txs=[...t.list].sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  const catName=n=>lang==="id"?n:(LANG_MAPS[lang]?.[n]||I18N.find(([id])=>id===n)?.[1]||n);
+  const money=n=>({n:Number(n||0),fmt:1});
+  const excelDate=iso=>{const[y,m,d]=String(iso).split("-").map(Number);
+    return {n:Date.UTC(y,m-1,d)/86400000+25569,fmt:2}};
+  const summaryRows=[
+    [T.summary,monthName(state.period,lang)],
+    [T.period,state.period],
+    [T.income,money(t.masuk)],
+    [T.expense,money(t.keluar)],
+    [T.net,money(t.net)],
+    [T.ratio,{n:t.masuk?t.net/t.masuk:0,fmt:3}],
+    [T.txCount,{n:txs.length}],
+    [T.incomeCount,{n:txs.filter(x=>x.jenis==="pemasukan").length}],
+    [T.expenseCount,{n:txs.filter(x=>x.jenis==="pengeluaran").length}]
+  ];
+  const txRows=[[T.date,T.type,T.category,T.note,T.amount],
+    ...txs.map(x=>[excelDate(x.tanggal),
+      x.jenis==="pemasukan"?T.typeIncome:T.typeExpense,
+      catName(x.kategori),x.keterangan||"",money(x.jumlah)])];
+  const byCat=new Map();
+  for(const x of txs){
+    const key=x.jenis+"|"+x.kategori;
+    const row=byCat.get(key)||{jenis:x.jenis,kategori:x.kategori,total:0,count:0};
+    row.total+=Number(x.jumlah||0);row.count++;byCat.set(key,row);
+  }
+  const catRows=[[T.category,T.type,T.amount,T.share,T.count],
+    ...[...byCat.values()]
+      .sort((a,b)=>(a.jenis===b.jenis?b.total-a.total:a.jenis==="pemasukan"?-1:1))
+      .map(r=>[catName(r.kategori),
+        r.jenis==="pemasukan"?T.typeIncome:T.typeExpense,
+        money(r.total),
+        {n:(r.jenis==="pemasukan"?t.masuk:t.keluar)?r.total/(r.jenis==="pemasukan"?t.masuk:t.keluar):0,fmt:3},
+        {n:r.count}])];
+  const sheets=[
+    {name:T.summary,xml:xlsxSheet(summaryRows,[28,22],false,"")},
+    {name:T.transactions,xml:xlsxSheet(txRows,[14,16,24,42,18],true,`A1:E${txRows.length}`)},
+    {name:T.categories,xml:xlsxSheet(catRows,[28,16,18,12,14],true,`A1:E${catRows.length}`)}
+  ];
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/><numFmt numFmtId="166" formatCode="0.0%"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF4A2531"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3E2E0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const workbook=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xmlEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`;
+  const workbookRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  const rootRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+  const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>GamMenkeu ${xmlEsc(state.period)}</dc:title><dc:creator>GamMenkeu</dc:creator></cp:coreProperties>`;
+  return zipStore([
+    ["[Content_Types].xml",contentTypes],["_rels/.rels",rootRels],
+    ["xl/workbook.xml",workbook],["xl/_rels/workbook.xml.rels",workbookRels],
+    ["xl/styles.xml",styles],
+    ...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,s.xml]),
+    ["docProps/core.xml",core]
+  ]);
+}
+$("#export-xlsx").addEventListener("click",()=>{
+  const T=XLSX_T[state.lang]||XLSX_T.id;
+  if(!periodTx().length){toast(T.empty);return}
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(buildXlsx(state.lang));
+  a.download=`GamMenkeu-${state.period}.xlsx`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast(T.done);
 });
 const REPORT_T={
 ko:{book:"개인 가계부",period:"보고서 기간",printed:"인쇄일",account:"계정",guest:"게스트 사용자",

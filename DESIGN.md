@@ -59,8 +59,16 @@ Firebase login restored: email and password sign in, register, guest mode,
 logout, and Firestore sync on the original schema
 (artifacts/keuanganku-pribadi/users/{uid}/transaksi, investasi, rencana,
 profile), with rencana fields written in both old and new names.
-Not carried: Excel and PDF export generators. CSV export and print report
-replace them in this build. OCR struk runs through Tesseract.js.
+Excel export restored 2026-12-14 at the owner's request, the last missing
+original feature. Ekspor Excel sits beside Ekspor CSV and Cetak laporan in
+the topbar and writes a real .xlsx for the active period (Ringkasan,
+Transaksi, Kategori sheets, amounts and dates as real Excel values, file
+named GamMenkeu-YYYY-MM.xlsx). The workbook is written as OOXML in the
+browser with no CDN library, so it works offline in this single file.
+Button, sheet names, headers, category names, and toasts follow the
+selected language in all six languages. An empty period makes no file and
+says so. PDF export stays replaced by the A4 print report. OCR struk runs
+through Tesseract.js.
 
 ## Audit 2026-12-13, all skills
 
