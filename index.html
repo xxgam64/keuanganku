@@ -3344,12 +3344,15 @@ $("#ocr-file").addEventListener("change",async e=>{
         best=second;r=parseReceipt(best.data.text);
       }
     }
+    const userNote=$("#tx-note")?$("#tx-note").value:"";
     if(r.jenis!==state.formJenis){state.formJenis=r.jenis;render();ocrShowPreview(null,false)}
     if(r.total)$("#tx-amount").value=r.total;
     if(r.date)$("#tx-date").value=r.date;
     const catSel=$("#tx-cat");
     if(catSel&&[...catSel.options].some(o=>o.value===r.category))catSel.value=r.category;
-    if(r.note)$("#tx-note").value=r.note;
+    /* Catatan tidak diisi otomatis: user yang isi sendiri kalau mau.
+       Isi manual sebelum scan dipertahankan melewati render ulang. */
+    if(userNote&&$("#tx-note"))$("#tx-note").value=userNote;
     ocrSetStatus(r.total
       ?`Terbaca: ${r.note||r.merchant||"struk"} · total ${rp(r.total)} · kategori ${r.category}${r.date?" · tanggal "+dateName(r.date):""}. Periksa sebelum simpan.`
       :"Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.",null);
