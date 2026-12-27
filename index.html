@@ -341,6 +341,57 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
   .summary-strip .val{font-size:clamp(26px,8vw,34px)}
   .chip{min-height:44px;padding:8px 16px;font-size:15px}
 }
+
+/* Catat cepat: voice + ketik */
+.quick-box{background:var(--accent-soft);border:2px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:20px}
+.quick-box h3{font-size:24px;margin-bottom:4px}
+.quick-box .hint{margin-bottom:14px}
+.quick-row{display:flex;gap:8px}
+.quick-row input{flex:1;min-width:0;background:var(--surface)}
+.quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.quick-actions .btn{min-height:52px}
+.quick-actions .btn svg{width:22px;height:22px;flex:none}
+#quick-mic.listening{background:var(--red);border-color:var(--red);color:#fff;
+  animation:quick-pulse 1.1s ease-in-out infinite}
+@keyframes quick-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.quick-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.quick-chips .chip{background:var(--surface);font-size:14px}
+.quick-status{margin-top:12px;font-weight:700;color:var(--muted);overflow-wrap:anywhere}
+.quick-status:empty{display:none}
+.quick-status.error{color:var(--red)}
+.quick-preview{margin-top:16px;background:var(--surface);border-radius:var(--radius);padding:16px}
+.quick-preview h4{font-family:var(--font-display);font-weight:400;font-size:21px;margin:0 0 12px}
+.quick-item{background:var(--surface-2);border-radius:var(--radius);padding:12px;margin-bottom:8px}
+.quick-item-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.quick-sign{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;
+  font-weight:800;font-size:18px;flex:none}
+.quick-sign.in{background:var(--accent);color:var(--accent-ink)}
+.quick-sign.out{background:var(--red);color:#fff}
+.quick-item .ket{font-weight:800;overflow-wrap:anywhere}
+.quick-item .tgl{color:var(--muted);font-size:13px;font-weight:600}
+.quick-item .amt{font-weight:800;white-space:nowrap}
+.quick-item-bottom{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:10px}
+.quick-item-bottom select{min-height:44px;min-width:0}
+.quick-jenis{min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:999px;
+  background:var(--surface);font-weight:800;font-size:14px;white-space:nowrap}
+.quick-errors{background:var(--red-soft);color:var(--red);border-radius:var(--radius);
+  padding:12px 14px;margin-bottom:12px;font-weight:700;overflow-wrap:anywhere}
+.quick-errors p+p{margin-top:6px}
+.quick-total{display:flex;gap:18px;flex-wrap:wrap;border-top:2px solid var(--line);
+  padding-top:12px;margin-top:4px;font-weight:700}
+.quick-total .val{font-family:var(--font-display);font-size:22px;display:block}
+.quick-save-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.quick-save-row .btn{min-height:52px;white-space:normal}
+@media (max-width:760px){
+  .quick-box{padding:14px}
+  .quick-item-top{grid-template-columns:auto minmax(0,1fr) auto}
+  .quick-item .amt{grid-column:2}
+  .quick-item .icon-btn{grid-column:3;grid-row:1}
+  .quick-save-row{grid-template-columns:minmax(0,1fr)}
+  .quick-item-bottom{grid-template-columns:minmax(0,1fr)}
+  .quick-jenis{justify-self:start}
+}
 @page{size:A4;margin:18mm 16mm 20mm;
   @bottom-left{content:"GamMenkeu · Laporan keuangan";font:11px "Plus Jakarta Sans",sans-serif;color:#7a5560}
   @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:11px "Plus Jakarta Sans",sans-serif;color:#7a5560}}
@@ -510,7 +561,7 @@ const state={
   igVisited:localStorage.getItem("gammenkeu_ig_visited")==="true",
   risk:localStorage.getItem("gammenkeu_risk_profile")||"moderat",
   filterJenis:"semua",filterKategori:"semua",search:"",
-  formJenis:"pengeluaran",editInvId:null,
+  formJenis:"pengeluaran",editInvId:null,quickText:"",quickItems:null,quickErrors:[],quickStatus:"",quickStatusError:false,quickListening:false,
   chat:[{role:"model",content:localStorage.getItem("gammenkeu_lang")==="en"
     ?"Hello, I am GAM. Ask me about your balance, biggest expense, 50/30/20 evaluation, nearest bill, or portfolio. I answer from the records you saved here."
     :"Halo, aku GAM. Tanya aku soal saldomu, pengeluaran terbesar, evaluasi 50/30/20, tagihan terdekat, atau portofoliomu. Aku menjawab dari catatan yang kamu simpan di sini."}],
@@ -737,7 +788,41 @@ const I18N=[
 ["Transaksi dihapus.","Transaction deleted."],
 ["Struk terbaca. Periksa kategori dan jumlah sebelum menyimpan.","Receipt read. Check category and amount before saving."],
 ["OCR gagal membaca struk. Isi manual saja.","OCR could not read the receipt. Enter it manually."],
-["Mutasi CSV tidak terbaca. Periksa format kolomnya.","CSV statement unreadable. Check its column format."]
+["Mutasi CSV tidak terbaca. Periksa format kolomnya.","CSV statement unreadable. Check its column format."],
+["Catat transaksi","Record a transaction"],
+["Catat cepat","Quick entry"],
+["Ketik atau bicara, beberapa transaksi sekaligus. Periksa dulu sebelum disimpan.","Type or speak, several transactions at once. Check them before saving."],
+["Ketik: kopi 25rb, parkir 5rb","Type: coffee 25k, parking 5k"],
+["Bicara","Speak"],
+["Periksa","Check"],
+["Berhenti","Stop"],
+["Mendengarkan... ketuk lagi untuk berhenti","Listening... tap again to stop"],
+["Contoh cepat","Quick examples"],
+["kopi 25rb","coffee 25k"],
+["parkir 5rb","parking 5k"],
+["gaji 5jt","salary 5jt"],
+["makan siang 35rb, bensin 50rb","lunch 35k, fuel 50k"],
+["Periksa sebelum simpan","Check before saving"],
+["Tidak terbaca:","Could not read:"],
+["— tambahkan nominal, contoh 25rb.","— add an amount, e.g. 25k."],
+["Tulis dulu transaksinya, contoh: kopi 25rb.","Write a transaction first, e.g. coffee 25k."],
+["Belum ada nominal yang terbaca. Tambahkan angka, contoh: kopi 25rb.","No amount could be read yet. Add a number, e.g. coffee 25k."],
+["Simpan","Save"],
+["transaksi tersimpan di buku kas.","transactions saved to the cash book."],
+["Hapus baris","Delete row"],
+["Ganti jenis","Switch type"],
+["Kategori untuk","Category for"],
+["Total masuk","Total in"],
+["Total keluar","Total out"],
+["Hari ini","Today"],
+["Kemarin","Yesterday"],
+["Besok","Tomorrow"],
+["Suara tidak didukung di browser ini. Ketik saja, atau pakai Chrome, Edge, atau Safari.","Voice is not supported in this browser. Type instead, or use Chrome, Edge, or Safari."],
+["Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser, atau ketik saja.","Microphone permission denied. Allow the microphone in browser settings, or type instead."],
+["Tidak ada suara terdengar. Coba lagi, atau ketik saja.","No voice was heard. Try again, or type instead."],
+["Mikrofon tidak ditemukan. Periksa mikrofonmu, atau ketik saja.","No microphone found. Check your microphone, or type instead."],
+["Pengenalan suara terganggu jaringan. Coba lagi, atau ketik saja.","Speech recognition hit a network problem. Try again, or type instead."],
+["Pengenalan suara gagal. Coba lagi, atau ketik saja.","Speech recognition failed. Try again, or type instead."]
 ];
 const LANG_MAPS={
 ko:{
@@ -809,7 +894,41 @@ ko:{
 "item terpilih":"개 항목 선택됨","Rata-rata":"평균","Bersihkan pilihan":"선택 지우기","Pilih semua · Centang transaksi untuk menghitung totalnya":"전체 선택 · 거래를 체크해 합계 계산","Saldoku berapa bulan ini?":"이번 달 잔액이 얼마인가요?","Pengeluaran terbesarku apa?":"가장 큰 지출은 무엇인가요?",
 "Evaluasi 50/30/20-ku gimana?":"내 50/30/20 평가는 어떤가요?","Bandingkan dengan bulan lalu":"지난달과 비교",
 "Tagihan terdekatku apa?":"가장 가까운 청구서는 무엇인가요?","Portofolioku gimana?":"내 포트폴리오는 어떤가요?",
-"Kasih saran hemat":"절약 팁 주세요","Masuk Rp":"입금 Rp","Keluar Rp":"출금 Rp"
+"Kasih saran hemat":"절약 팁 주세요","Masuk Rp":"입금 Rp","Keluar Rp":"출금 Rp",
+"Catat transaksi":"거래 기록",
+"Catat cepat":"빠른 기록",
+"Ketik atau bicara, beberapa transaksi sekaligus. Periksa dulu sebelum disimpan.":"입력하거나 말하세요. 여러 거래를 한 번에. 저장 전에 확인하세요.",
+"Ketik: kopi 25rb, parkir 5rb":"입력: 커피 25rb, 주차 5rb",
+"Bicara":"말하기",
+"Periksa":"확인",
+"Berhenti":"중지",
+"Mendengarkan... ketuk lagi untuk berhenti":"듣는 중... 다시 눌러 중지",
+"Contoh cepat":"빠른 예시",
+"kopi 25rb":"커피 25rb",
+"parkir 5rb":"주차 5rb",
+"gaji 5jt":"급여 5jt",
+"makan siang 35rb, bensin 50rb":"점심 35rb, 휘발유 50rb",
+"Periksa sebelum simpan":"저장 전 확인",
+"Tidak terbaca:":"읽을 수 없음:",
+"— tambahkan nominal, contoh 25rb.":"— 금액을 추가하세요. 예: 25rb.",
+"Tulis dulu transaksinya, contoh: kopi 25rb.":"먼저 거래를 입력하세요. 예: 커피 25rb.",
+"Belum ada nominal yang terbaca. Tambahkan angka, contoh: kopi 25rb.":"아직 읽힌 금액이 없습니다. 숫자를 추가하세요. 예: 커피 25rb.",
+"Simpan":"저장",
+"transaksi tersimpan di buku kas.":"건의 거래가 가계부에 저장되었습니다.",
+"Hapus baris":"행 삭제",
+"Ganti jenis":"유형 바꾸기",
+"Kategori untuk":"카테고리:",
+"Total masuk":"총 입금",
+"Total keluar":"총 출금",
+"Hari ini":"오늘",
+"Kemarin":"어제",
+"Besok":"내일",
+"Suara tidak didukung di browser ini. Ketik saja, atau pakai Chrome, Edge, atau Safari.":"이 브라우저에서는 음성을 지원하지 않습니다. 입력하거나 Chrome, Edge, Safari를 사용하세요.",
+"Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser, atau ketik saja.":"마이크 권한이 거부되었습니다. 브라우저 설정에서 마이크를 허용하거나 입력하세요.",
+"Tidak ada suara terdengar. Coba lagi, atau ketik saja.":"음성이 들리지 않았습니다. 다시 시도하거나 입력하세요.",
+"Mikrofon tidak ditemukan. Periksa mikrofonmu, atau ketik saja.":"마이크를 찾을 수 없습니다. 마이크를 확인하거나 입력하세요.",
+"Pengenalan suara terganggu jaringan. Coba lagi, atau ketik saja.":"음성 인식에 네트워크 문제가 생겼습니다. 다시 시도하거나 입력하세요.",
+"Pengenalan suara gagal. Coba lagi, atau ketik saja.":"음성 인식에 실패했습니다. 다시 시도하거나 입력하세요."
 },
 zh:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"个人账本，像财务报告一样整洁。",
@@ -880,7 +999,41 @@ zh:{
 "item terpilih":"项已选","Rata-rata":"平均","Bersihkan pilihan":"清除选择","Pilih semua · Centang transaksi untuk menghitung totalnya":"全选 · 勾选交易计算总额","Saldoku berapa bulan ini?":"我这个月的余额是多少？","Pengeluaran terbesarku apa?":"我最大的支出是什么？",
 "Evaluasi 50/30/20-ku gimana?":"我的 50/30/20 评估如何？","Bandingkan dengan bulan lalu":"与上个月比较",
 "Tagihan terdekatku apa?":"我最近的账单是什么？","Portofolioku gimana?":"我的投资组合如何？",
-"Kasih saran hemat":"给我省钱建议","Masuk Rp":"收入 Rp","Keluar Rp":"支出 Rp"
+"Kasih saran hemat":"给我省钱建议","Masuk Rp":"收入 Rp","Keluar Rp":"支出 Rp",
+"Catat transaksi":"记录交易",
+"Catat cepat":"快速记账",
+"Ketik atau bicara, beberapa transaksi sekaligus. Periksa dulu sebelum disimpan.":"输入或说话，一次记多笔。保存前先检查。",
+"Ketik: kopi 25rb, parkir 5rb":"输入：咖啡 25rb，停车 5rb",
+"Bicara":"说话",
+"Periksa":"检查",
+"Berhenti":"停止",
+"Mendengarkan... ketuk lagi untuk berhenti":"正在聆听……再点一次停止",
+"Contoh cepat":"快速示例",
+"kopi 25rb":"咖啡 25rb",
+"parkir 5rb":"停车 5rb",
+"gaji 5jt":"工资 5jt",
+"makan siang 35rb, bensin 50rb":"午餐 35rb，汽油 50rb",
+"Periksa sebelum simpan":"保存前检查",
+"Tidak terbaca:":"无法识别：",
+"— tambahkan nominal, contoh 25rb.":"— 请加上金额，例如 25rb。",
+"Tulis dulu transaksinya, contoh: kopi 25rb.":"请先写一笔交易，例如：咖啡 25rb。",
+"Belum ada nominal yang terbaca. Tambahkan angka, contoh: kopi 25rb.":"尚未识别到金额。请加上数字，例如：咖啡 25rb。",
+"Simpan":"保存",
+"transaksi tersimpan di buku kas.":"笔交易已存入账本。",
+"Hapus baris":"删除此行",
+"Ganti jenis":"切换类型",
+"Kategori untuk":"类别：",
+"Total masuk":"总收入",
+"Total keluar":"总支出",
+"Hari ini":"今天",
+"Kemarin":"昨天",
+"Besok":"明天",
+"Suara tidak didukung di browser ini. Ketik saja, atau pakai Chrome, Edge, atau Safari.":"此浏览器不支持语音。请改用输入，或使用 Chrome、Edge 或 Safari。",
+"Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser, atau ketik saja.":"麦克风权限被拒绝。请在浏览器设置中允许麦克风，或改用输入。",
+"Tidak ada suara terdengar. Coba lagi, atau ketik saja.":"没有听到声音。请重试，或改用输入。",
+"Mikrofon tidak ditemukan. Periksa mikrofonmu, atau ketik saja.":"找不到麦克风。请检查麦克风，或改用输入。",
+"Pengenalan suara terganggu jaringan. Coba lagi, atau ketik saja.":"语音识别遇到网络问题。请重试，或改用输入。",
+"Pengenalan suara gagal. Coba lagi, atau ketik saja.":"语音识别失败。请重试，或改用输入。"
 },
 ja:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"個人の家計簿、財務報告書のように整理。",
@@ -951,7 +1104,41 @@ ja:{
 "item terpilih":"件選択中","Rata-rata":"平均","Bersihkan pilihan":"選択をクリア","Pilih semua · Centang transaksi untuk menghitung totalnya":"すべて選択 · 取引にチェックして合計","Saldoku berapa bulan ini?":"今月の残高はいくらですか？","Pengeluaran terbesarku apa?":"最大の支出は何ですか？",
 "Evaluasi 50/30/20-ku gimana?":"私の50/30/20評価はどうですか？","Bandingkan dengan bulan lalu":"先月と比較",
 "Tagihan terdekatku apa?":"最も近い請求は何ですか？","Portofolioku gimana?":"私のポートフォリオはどうですか？",
-"Kasih saran hemat":"節約のコツをください","Masuk Rp":"入金 Rp","Keluar Rp":"出金 Rp"
+"Kasih saran hemat":"節約のコツをください","Masuk Rp":"入金 Rp","Keluar Rp":"出金 Rp",
+"Catat transaksi":"取引を記録",
+"Catat cepat":"クイック記録",
+"Ketik atau bicara, beberapa transaksi sekaligus. Periksa dulu sebelum disimpan.":"入力または音声で、複数の取引をまとめて。保存前に確認してください。",
+"Ketik: kopi 25rb, parkir 5rb":"入力：コーヒー 25rb、駐車 5rb",
+"Bicara":"話す",
+"Periksa":"確認",
+"Berhenti":"停止",
+"Mendengarkan... ketuk lagi untuk berhenti":"聞いています…もう一度タップで停止",
+"Contoh cepat":"クイック例",
+"kopi 25rb":"コーヒー 25rb",
+"parkir 5rb":"駐車 5rb",
+"gaji 5jt":"給与 5jt",
+"makan siang 35rb, bensin 50rb":"昼食 35rb、ガソリン 50rb",
+"Periksa sebelum simpan":"保存前に確認",
+"Tidak terbaca:":"読み取れません：",
+"— tambahkan nominal, contoh 25rb.":"— 金額を追加してください。例：25rb。",
+"Tulis dulu transaksinya, contoh: kopi 25rb.":"まず取引を入力してください。例：コーヒー 25rb。",
+"Belum ada nominal yang terbaca. Tambahkan angka, contoh: kopi 25rb.":"まだ金額を読み取れません。数字を追加してください。例：コーヒー 25rb。",
+"Simpan":"保存",
+"transaksi tersimpan di buku kas.":"件の取引を家計簿に保存しました。",
+"Hapus baris":"行を削除",
+"Ganti jenis":"種類を切り替え",
+"Kategori untuk":"カテゴリ：",
+"Total masuk":"入金合計",
+"Total keluar":"出金合計",
+"Hari ini":"今日",
+"Kemarin":"昨日",
+"Besok":"明日",
+"Suara tidak didukung di browser ini. Ketik saja, atau pakai Chrome, Edge, atau Safari.":"このブラウザでは音声に対応していません。入力するか、Chrome、Edge、Safari を使ってください。",
+"Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser, atau ketik saja.":"マイクの許可が拒否されました。ブラウザ設定でマイクを許可するか、入力してください。",
+"Tidak ada suara terdengar. Coba lagi, atau ketik saja.":"音声が聞こえませんでした。もう一度試すか、入力してください。",
+"Mikrofon tidak ditemukan. Periksa mikrofonmu, atau ketik saja.":"マイクが見つかりません。マイクを確認するか、入力してください。",
+"Pengenalan suara terganggu jaringan. Coba lagi, atau ketik saja.":"音声認識でネットワークの問題が発生しました。もう一度試すか、入力してください。",
+"Pengenalan suara gagal. Coba lagi, atau ketik saja.":"音声認識に失敗しました。もう一度試すか、入力してください。"
 },
 ms:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"Buku tunai peribadi, disusun seperti laporan kewangan.",
@@ -1022,7 +1209,41 @@ ms:{
 "item terpilih":"item dipilih","Rata-rata":"Purata","Bersihkan pilihan":"Kosongkan pilihan","Pilih semua · Centang transaksi untuk menghitung totalnya":"Pilih semua · Tandakan transaksi untuk jumlahkan","Saldoku berapa bulan ini?":"Berapa baki saya bulan ini?","Pengeluaran terbesarku apa?":"Apakah perbelanjaan terbesar saya?",
 "Evaluasi 50/30/20-ku gimana?":"Bagaimana penilaian 50/30/20 saya?","Bandingkan dengan bulan lalu":"Bandingkan dengan bulan lepas",
 "Tagihan terdekatku apa?":"Apakah bil terdekat saya?","Portofolioku gimana?":"Bagaimana portfolio saya?",
-"Kasih saran hemat":"Beri tip berjimat","Masuk Rp":"Masuk Rp","Keluar Rp":"Keluar Rp"
+"Kasih saran hemat":"Beri tip berjimat","Masuk Rp":"Masuk Rp","Keluar Rp":"Keluar Rp",
+"Catat transaksi":"Rekod transaksi",
+"Catat cepat":"Catat pantas",
+"Ketik atau bicara, beberapa transaksi sekaligus. Periksa dulu sebelum disimpan.":"Taip atau bercakap, beberapa transaksi sekali gus. Semak dahulu sebelum disimpan.",
+"Ketik: kopi 25rb, parkir 5rb":"Taip: kopi 25rb, parkir 5rb",
+"Bicara":"Bercakap",
+"Periksa":"Semak",
+"Berhenti":"Berhenti",
+"Mendengarkan... ketuk lagi untuk berhenti":"Mendengar... ketuk lagi untuk berhenti",
+"Contoh cepat":"Contoh pantas",
+"kopi 25rb":"kopi 25rb",
+"parkir 5rb":"parkir 5rb",
+"gaji 5jt":"gaji 5jt",
+"makan siang 35rb, bensin 50rb":"makan tengah hari 35rb, petrol 50rb",
+"Periksa sebelum simpan":"Semak sebelum simpan",
+"Tidak terbaca:":"Tidak dapat dibaca:",
+"— tambahkan nominal, contoh 25rb.":"— tambah jumlah, contoh 25rb.",
+"Tulis dulu transaksinya, contoh: kopi 25rb.":"Tulis transaksi dahulu, contoh: kopi 25rb.",
+"Belum ada nominal yang terbaca. Tambahkan angka, contoh: kopi 25rb.":"Belum ada jumlah yang dibaca. Tambah nombor, contoh: kopi 25rb.",
+"Simpan":"Simpan",
+"transaksi tersimpan di buku kas.":"transaksi disimpan dalam buku tunai.",
+"Hapus baris":"Padam baris",
+"Ganti jenis":"Tukar jenis",
+"Kategori untuk":"Kategori untuk",
+"Total masuk":"Jumlah masuk",
+"Total keluar":"Jumlah keluar",
+"Hari ini":"Hari ini",
+"Kemarin":"Semalam",
+"Besok":"Esok",
+"Suara tidak didukung di browser ini. Ketik saja, atau pakai Chrome, Edge, atau Safari.":"Suara tidak disokong dalam pelayar ini. Taip sahaja, atau guna Chrome, Edge, atau Safari.",
+"Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser, atau ketik saja.":"Kebenaran mikrofon ditolak. Benarkan mikrofon dalam tetapan pelayar, atau taip sahaja.",
+"Tidak ada suara terdengar. Coba lagi, atau ketik saja.":"Tiada suara kedengaran. Cuba lagi, atau taip sahaja.",
+"Mikrofon tidak ditemukan. Periksa mikrofonmu, atau ketik saja.":"Mikrofon tidak ditemui. Periksa mikrofon anda, atau taip sahaja.",
+"Pengenalan suara terganggu jaringan. Coba lagi, atau ketik saja.":"Pengecaman suara terganggu rangkaian. Cuba lagi, atau taip sahaja.",
+"Pengenalan suara gagal. Coba lagi, atau ketik saja.":"Pengecaman suara gagal. Cuba lagi, atau taip sahaja."
 }
 };
 LANG_MAPS.en=Object.fromEntries(I18N);
@@ -1204,6 +1425,292 @@ function filteredTx(){
     list=list.filter(t=>(t.kategori+" "+(t.keterangan||"")).toLowerCase().includes(q))}
   return [...list].sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)));
 }
+
+/* Catat cepat: parser bahasa Indonesia (ketik + suara) */
+const QUICK_UNITS={satu:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9};
+const QUICK_NUM_WORDS=new Set([...Object.keys(QUICK_UNITS),
+  "sepuluh","sebelas","belas","puluh","ratus","seratus","ribu","seribu",
+  "juta","sejuta","miliar","semiliar"]);
+function quickChunkValue(tokens){
+  let v=0,i=0;
+  if(tokens[i]==="seratus"){v+=100;i++}
+  else if(QUICK_UNITS[tokens[i]]&&tokens[i+1]==="ratus"){v+=QUICK_UNITS[tokens[i]]*100;i+=2}
+  if(tokens[i]==="sepuluh"){v+=10;i++}
+  else if(tokens[i]==="sebelas"){v+=11;i++}
+  else if(QUICK_UNITS[tokens[i]]&&tokens[i+1]==="belas"){v+=10+QUICK_UNITS[tokens[i]];i+=2}
+  else if(QUICK_UNITS[tokens[i]]&&tokens[i+1]==="puluh"){
+    v+=QUICK_UNITS[tokens[i]]*10;i+=2;
+    if(QUICK_UNITS[tokens[i]]){v+=QUICK_UNITS[tokens[i]];i++}}
+  else if(QUICK_UNITS[tokens[i]]){v+=QUICK_UNITS[tokens[i]];i++}
+  return i===tokens.length?v:null;
+}
+function quickWordAmount(seg){
+  const words=[...seg.matchAll(/[a-z]+/gi)].map(m=>({w:m[0].toLowerCase(),i:m.index,end:m.index+m[0].length}));
+  let best=null;
+  for(let a=0;a<words.length;a++){
+    if(!QUICK_NUM_WORDS.has(words[a].w))continue;
+    let b=a;while(b+1<words.length&&QUICK_NUM_WORDS.has(words[b+1].w))b++;
+    const toks=words.slice(a,b+1).map(x=>x.w);
+    let total=0,chunk=[],ok=true;
+    const flush=scale=>{const v=chunk.length?quickChunkValue(chunk):1;
+      if(v===null||v===0)ok=false;else total+=v*scale;chunk=[]};
+    for(const t of toks){
+      if(t==="ribu")flush(1e3);
+      else if(t==="juta")flush(1e6);
+      else if(t==="miliar")flush(1e9);
+      else if(t==="seribu"){if(chunk.length)flush(1);total+=1e3}
+      else if(t==="sejuta"){if(chunk.length)flush(1);total+=1e6}
+      else if(t==="semiliar"){if(chunk.length)flush(1);total+=1e9}
+      else chunk.push(t);
+    }
+    if(ok&&chunk.length){const v=quickChunkValue(chunk);
+      if(v===null)ok=false;else total+=v}
+    const hasRatus=toks.includes("ratus")||toks.includes("seratus");
+    if(ok&&total>0&&(total>=1000||hasRatus)){
+      const cand={text:seg.slice(words[a].i,words[b].end),index:words[a].i,amount:Math.round(total)};
+      if(!best||cand.text.length>best.text.length)best=cand;
+    }
+    a=b;
+  }
+  return best;
+}
+function quickNominalMatches(seg){
+  const re=/(rp\.?\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(ribu|rb|juta|jt|miliar|k)?\b/gi;
+  const out=[];let m;
+  while((m=re.exec(seg))){
+    const raw=m[2],suffix=(m[3]||"").toLowerCase();
+    let val=/^\d{1,3}(\.\d{3})+/.test(raw)
+      ?parseFloat(raw.replace(/\./g,"").replace(",","."))
+      :parseFloat(raw.replace(",","."));
+    const mult={rb:1e3,ribu:1e3,k:1e3,jt:1e6,juta:1e6,miliar:1e9}[suffix]||1;
+    const amount=Math.round(val*mult);
+    out.push({text:m[0],index:m.index,amount,
+      valid:amount>0&&Boolean(suffix||m[1]||amount>=1000)});
+  }
+  return out;
+}
+const quickHasNominal=seg=>quickNominalMatches(seg).some(x=>x.valid)||Boolean(quickWordAmount(seg));
+function quickOffsetISO(days){
+  const d=new Date();d.setDate(d.getDate()+days);
+  return d.toLocaleDateString("en-CA");
+}
+const QUICK_CAT_RULES=[
+  ["Ngedate",/\b(ngedate|date|pacar)\b/],
+  ["Nongkrong",/\b(kopi|cafe|kafe|nongkrong|boba|matcha|latte|starbucks|coffee)\b/],
+  ["Hiburan",/\b(nonton|game|bioskop|konser|steam|main game)\b/],
+  ["Langganan",/\b(netflix|spotify|langganan|disney|hbo|icloud|youtube premium|chatgpt)\b/],
+  ["Tagihan",/\b(listrik|wifi|pulsa|tagihan|internet|pdam|pln|token|kuota|paket data|bpjs|air)\b/],
+  ["Transportasi",/\b(parkir|bensin|ojek|grab|gojek|tol|transportasi|kereta|bus|angkot|ojol|pertalite|pertamax|solar|pesawat|taksi|taxi)\b/],
+  ["Tempat Tinggal",/\b(kos|sewa|kontrakan|apartemen|kpr)\b/],
+  ["Kesehatan",/\b(obat|dokter|apotek|klinik|rumah sakit|vitamin|periksa)\b/],
+  ["Pendidikan",/\b(buku|kuliah|kursus|spp|ukt|sekolah|les|seminar|pelatihan)\b/],
+  ["Tabungan/Investasi",/\b(tabungan|nabung|investasi|saham|reksa dana|deposito|emas)\b/],
+  ["Self Reward",/\b(self reward|reward)\b/],
+  ["Belanja",/\b(belanja|baju|sepatu|tas|celana|skincare|makeup|shopee|tokopedia)\b/],
+  ["Makanan",/\b(makan|nasi|bakso|warung|ayam|mie|soto|sate|roti|snack|jajan|warteg|resto|restoran|pizza|burger|gorengan|es teh|jus|minum|sarapan|lauk)\b/]
+];
+function parseCatatCepat(text){
+  const items=[],errors=[];
+  const clean=String(text||"").trim();
+  if(!clean)return{items,errors};
+  const protectedText=clean.replace(/(\d),(\d)/g,"$1\u0001$2");
+  let segments=[];
+  for(const part of protectedText.split(/[,;\n]+/)){
+    const frags=part.split(/\b(?:dan|terus|lalu|kemudian)\b/i).map(x=>x.trim()).filter(Boolean);
+    let cur="";
+    frags.forEach((frag,i)=>{
+      const restored=frag.replace(/\u0001/g,",");
+      if(cur&&quickHasNominal(cur)&&(quickHasNominal(restored)||
+          frags.slice(i).some(f=>quickHasNominal(f.replace(/\u0001/g,","))))){
+        segments.push(cur);cur=restored;
+      }else cur=cur?cur+" "+restored:restored;
+    });
+    if(cur)segments.push(cur);
+  }
+  /* Satu segmen berisi beberapa nominal: pecah di akhir tiap nominal */
+  const splitSegs=[];
+  for(const seg of segments){
+    const valid=quickNominalMatches(seg).filter(x=>x.valid);
+    if(valid.length<2){splitSegs.push(seg);continue}
+    let start=0;
+    valid.forEach((v,i)=>{
+      const end=v.index+v.text.length;
+      const piece=seg.slice(start,i===valid.length-1?seg.length:end).trim();
+      if(piece)splitSegs.push(piece);
+      start=end;
+    });
+  }
+  segments=splitSegs;
+  const parsed=segments.map(seg=>{
+    const low=" "+seg.toLowerCase()+" ";
+    let tanggal=null;
+    if(/\bkemarin\b/.test(low))tanggal=quickOffsetISO(-1);
+    else if(/\bbesok\b/.test(low))tanggal=quickOffsetISO(1);
+    else if(/\b(hari ini|tadi|barusan)\b/.test(low))tanggal=quickOffsetISO(0);
+    const numeric=quickNominalMatches(seg).find(x=>x.valid);
+    const nominal=numeric||quickWordAmount(seg);
+    if(!nominal)return{error:seg.trim()};
+    const incomeWord=/\b(gaji|bonus|dapat|terima|masuk|jualan|laku|refund|thr|uang saku|pendapatan|pemasukan|honor|komisi|dividen|kiriman)\b/.test(low);
+    const explicitOut=/\b(pengeluaran|keluar)\b/.test(low)||(/^\s*bayar\b/.test(low)&&incomeWord);
+    const jenis=incomeWord&&!explicitOut?"pemasukan":"pengeluaran";
+    let kategori="Lainnya";
+    if(jenis==="pemasukan"){
+      if(/\bgaji\b/.test(low))kategori="Gaji";
+      else if(/\b(bonus|thr)\b/.test(low))kategori="Bonus";
+      else if(/\b(usaha|jualan|laku|dagang)\b/.test(low))kategori="Usaha";
+      else if(/\b(investasi|dividen|saham|reksa dana)\b/.test(low))kategori="Investasi";
+    }else{
+      const direct=CAT_OUT.find(c=>low.includes(" "+c.toLowerCase()+" ")||
+        low.includes(" "+c.toLowerCase()+","));
+      if(direct)kategori=direct;
+      else for(const [cat,re] of QUICK_CAT_RULES)if(re.test(low)){kategori=cat;break}
+    }
+    let ket=(seg.slice(0,nominal.index)+" "+seg.slice(nominal.index+nominal.text.length))
+      .replace(/\b(tolong|catat|catatkan|saya|aku|kemarin|besok|hari ini|tadi|barusan|sebesar|senilai|rupiah|rp)\b/gi," ")
+      .replace(/[.,;:!?]+/g," ").replace(/\s+/g," ").trim();
+    if(!ket)ket=kategori;
+    ket=ket.charAt(0).toUpperCase()+ket.slice(1);
+    return{jenis,tanggal,kategori,jumlah:nominal.amount,keterangan:ket};
+  });
+  const explicitDates=[...new Set(parsed.filter(x=>x.tanggal).map(x=>x.tanggal))];
+  for(const x of parsed){
+    if(x.error){errors.push(x.error);continue}
+    if(!x.tanggal)x.tanggal=explicitDates.length===1?explicitDates[0]:quickOffsetISO(0);
+    items.push(x);
+  }
+  return{items,errors};
+}
+function quickPreviewHTML(){
+  const items=state.quickItems,errors=state.quickErrors||[];
+  if(!items&&!errors.length)return "";
+  const masuk=(items||[]).filter(x=>x.jenis==="pemasukan").reduce((a,x)=>a+x.jumlah,0);
+  const keluar=(items||[]).filter(x=>x.jenis==="pengeluaran").reduce((a,x)=>a+x.jumlah,0);
+  const dayLabel=iso=>iso===quickOffsetISO(0)?"Hari ini":
+    iso===quickOffsetISO(-1)?"Kemarin":iso===quickOffsetISO(1)?"Besok":"";
+  return `<div class="quick-preview" id="quick-preview">
+    <h4>Periksa sebelum simpan</h4>
+    ${errors.length?`<div class="quick-errors" role="alert">${errors.map(e=>
+      `<p>Tidak terbaca: &ldquo;${esc(e)}&rdquo; — tambahkan nominal, contoh 25rb.</p>`).join("")}</div>`:""}
+    ${(items||[]).map((x,i)=>`<div class="quick-item">
+      <div class="quick-item-top">
+        <span class="quick-sign ${x.jenis==="pemasukan"?"in":"out"}" aria-hidden="true">${x.jenis==="pemasukan"?"+":"−"}</span>
+        <span><span class="ket">${esc(x.keterangan)}</span><br>
+          <span class="tgl">${dayLabel(x.tanggal)} · ${dateName(x.tanggal)}</span></span>
+        <span class="amt ${x.jenis==="pemasukan"?"in":"out"} num">${x.jenis==="pemasukan"?"+":"−"} ${rp(x.jumlah)}</span>
+        <button class="icon-btn" type="button" data-quick-del="${i}"
+          aria-label="Hapus baris: ${esc(x.keterangan)}">${trashIcon}</button>
+      </div>
+      <div class="quick-item-bottom">
+        <button class="quick-jenis" type="button" data-quick-jenis="${i}" aria-label="Ganti jenis: ${esc(x.keterangan)}">${x.jenis==="pemasukan"?"Pemasukan":"Pengeluaran"}</button>
+        <select data-quick-cat="${i}" aria-label="Kategori untuk ${esc(x.keterangan)}">
+          ${(x.jenis==="pemasukan"?CAT_IN:CAT_OUT).map(c=>
+            `<option ${c===x.kategori?"selected":""}>${c}</option>`).join("")}
+        </select>
+      </div>
+    </div>`).join("")}
+    ${items&&items.length?`<div class="quick-total">
+        <span>Total masuk<span class="val num">+ ${rp(masuk)}</span></span>
+        <span>Total keluar<span class="val num">− ${rp(keluar)}</span></span>
+        <span>Selisih<span class="val num">${rpSigned(masuk-keluar)}</span></span>
+      </div>
+      <div class="quick-save-row">
+        <button class="btn btn-accent" type="button" id="quick-save">Simpan ${items.length} transaksi</button>
+        <button class="btn btn-ghost" type="button" id="quick-cancel">Batal</button>
+      </div>`
+    :`<div class="quick-save-row">
+        <button class="btn btn-ghost" type="button" id="quick-cancel">Batal</button>
+      </div>`}
+  </div>`;
+}
+function quickBoxHTML(){
+  const micIcon=icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
+  const chips=["kopi 25rb","parkir 5rb","gaji 5jt","makan siang 35rb, bensin 50rb"];
+  return `<div class="quick-box" id="quick-box">
+    <h3>Catat cepat</h3>
+    <p class="hint">Ketik atau bicara, beberapa transaksi sekaligus. Periksa dulu sebelum disimpan.</p>
+    <form id="quick-form">
+      <div class="quick-row">
+        <input type="text" id="quick-input" autocomplete="off"
+          placeholder="Ketik: kopi 25rb, parkir 5rb" value="${esc(state.quickText)}">
+      </div>
+      <div class="quick-actions">
+        <button class="btn btn-accent ${state.quickListening?"listening":""}" type="button" id="quick-mic"
+          aria-label="Bicara" aria-pressed="${state.quickListening}">${micIcon}<span>${state.quickListening?"Berhenti":"Bicara"}</span></button>
+        <button class="btn" type="submit" id="quick-check">Periksa</button>
+      </div>
+    </form>
+    <div class="quick-chips" role="group" aria-label="Contoh cepat">
+      ${chips.map(c=>`<button class="chip" type="button" data-quick-chip="${esc(c)}">${esc(c)}</button>`).join("")}
+    </div>
+    <p class="quick-status ${state.quickStatusError?"error":""}" id="quick-status" role="status" aria-live="polite">${esc(state.quickListening?"Mendengarkan... ketuk lagi untuk berhenti":state.quickStatus)}</p>
+    ${quickPreviewHTML()}
+  </div>`;
+}
+function quickSetStatus(msg,isError){
+  state.quickStatus=msg||"";state.quickStatusError=Boolean(isError);
+}
+function quickParseCurrent(){
+  const text=($("#quick-input")?.value??state.quickText).trim();
+  state.quickText=text;
+  if(!text){
+    state.quickItems=null;state.quickErrors=[];
+    quickSetStatus("Tulis dulu transaksinya, contoh: kopi 25rb.",true);
+    render();$("#quick-input")?.focus();return;
+  }
+  const {items,errors}=parseCatatCepat(text);
+  state.quickItems=items;state.quickErrors=errors;
+  quickSetStatus(items.length?"":"Belum ada nominal yang terbaca. Tambahkan angka, contoh: kopi 25rb.",!items.length);
+  render();
+  $("#quick-preview")?.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+let quickRec=null,quickRecError=false;
+function quickToggleVoice(){
+  if(state.quickListening){try{quickRec?.stop()}catch{}return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    quickSetStatus("Suara tidak didukung di browser ini. Ketik saja, atau pakai Chrome, Edge, atau Safari.",true);
+    render();return;
+  }
+  const rec=new SR();quickRec=rec;quickRecError=false;
+  rec.lang=LOCALES[state.lang]||"id-ID";
+  rec.interimResults=true;rec.continuous=true;
+  let transcript="";
+  rec.onresult=e=>{
+    transcript="";
+    for(const r of e.results)transcript+=r[0].transcript;
+    transcript=transcript.trim();
+    state.quickText=transcript;
+    const input=$("#quick-input");if(input)input.value=transcript;
+  };
+  rec.onerror=e=>{
+    if(e.error==="aborted")return;
+    quickRecError=true;
+    const msg={
+      "not-allowed":"Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser, atau ketik saja.",
+      "service-not-allowed":"Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser, atau ketik saja.",
+      "no-speech":"Tidak ada suara terdengar. Coba lagi, atau ketik saja.",
+      "audio-capture":"Mikrofon tidak ditemukan. Periksa mikrofonmu, atau ketik saja.",
+      "network":"Pengenalan suara terganggu jaringan. Coba lagi, atau ketik saja."
+    }[e.error]||"Pengenalan suara gagal. Coba lagi, atau ketik saja.";
+    quickSetStatus(msg,true);
+  };
+  rec.onend=()=>{
+    state.quickListening=false;quickRec=null;
+    if(quickRecError){render();return}
+    if(transcript){state.quickText=transcript;quickParseCurrent();return}
+    if(!state.quickStatusError)
+      quickSetStatus("Tidak ada suara terdengar. Coba lagi, atau ketik saja.",true);
+    render();
+  };
+  state.quickListening=true;quickSetStatus("");
+  render();
+  try{rec.start()}catch{
+    state.quickListening=false;quickRec=null;
+    quickSetStatus("Pengenalan suara gagal. Coba lagi, atau ketik saja.",true);
+    render();
+  }
+}
+
 function viewTransaksi(){
   const list=filteredTx();
   const masuk=sum(list,"pemasukan"),keluar=sum(list,"pengeluaran");
@@ -1214,6 +1721,7 @@ function viewTransaksi(){
     <div class="split">
       <div class="panel">
         <h2>Catat transaksi</h2>
+        ${quickBoxHTML()}
         <p class="hint">Isi manual, pindai struk dengan OCR, atau impor mutasi CSV.</p>
         <form class="stack" id="tx-form">
           <div class="seg" role="group" aria-label="Jenis arus kas">
@@ -1978,6 +2486,35 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#ig-link")){
     state.igVisited=true;localStorage.setItem("gammenkeu_ig_visited","true");
     setTimeout(render,300);return}
+
+  const quickChip=e.target.closest("[data-quick-chip]");
+  if(quickChip){state.quickText=quickChip.dataset.quickChip;
+    const input=$("#quick-input");if(input){input.value=state.quickText;input.focus()}return}
+  if(e.target.closest("#quick-mic")){quickToggleVoice();return}
+  const quickDel=e.target.closest("[data-quick-del]");
+  if(quickDel&&state.quickItems){
+    state.quickItems.splice(Number(quickDel.dataset.quickDel),1);
+    if(!state.quickItems.length&&!state.quickErrors.length)state.quickItems=null;
+    render();return}
+  const quickJenis=e.target.closest("[data-quick-jenis]");
+  if(quickJenis&&state.quickItems){
+    const item=state.quickItems[Number(quickJenis.dataset.quickJenis)];
+    if(item){item.jenis=item.jenis==="pemasukan"?"pengeluaran":"pemasukan";
+      const cats=item.jenis==="pemasukan"?CAT_IN:CAT_OUT;
+      if(!cats.includes(item.kategori))item.kategori="Lainnya";
+      render()}return}
+  if(e.target.closest("#quick-cancel")){
+    state.quickItems=null;state.quickErrors=[];quickSetStatus("");render();return}
+  if(e.target.closest("#quick-save")&&state.quickItems&&state.quickItems.length){
+    const items=state.quickItems;
+    items.forEach(x=>state.tx.push({id:uid(),jenis:x.jenis,tanggal:x.tanggal,
+      kategori:x.kategori,jumlah:x.jumlah,keterangan:x.keterangan}));
+    state.period=items[0].tanggal.slice(0,7);
+    state.quickItems=null;state.quickErrors=[];state.quickText="";quickSetStatus("");
+    save();render();
+    toast(translateString(items.length+" transaksi tersimpan di buku kas."));
+    if(typeof confettiBurst==="function")confettiBurst();
+    return}
   if(e.target.closest("#ocr-btn")){$("#ocr-file").click();return}
   if(e.target.closest("#mutasi-btn")){$("#mutasi-file").click();return}
 });
@@ -1997,6 +2534,7 @@ document.addEventListener("submit",async e=>{
     finally{state.authBusy=false;btn.disabled=false;setAuthMode(state.authMode)}
     return;
   }
+  if(e.target.id==="quick-form"){quickParseCurrent();return}
   if(e.target.id==="tx-form"){
     const jumlah=Number($("#tx-amount").value);
     if(!jumlah||jumlah<=0){toast("Nominal harus lebih dari nol.");return}
@@ -2031,8 +2569,14 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("change",e=>{
   if(e.target.id==="filter-cat"){state.filterKategori=e.target.value;render()}
+  const quickCat=e.target.closest("[data-quick-cat]");
+  if(quickCat&&state.quickItems){
+    const item=state.quickItems[Number(quickCat.dataset.quickCat)];
+    if(item)item.kategori=quickCat.value;
+  }
 });
 document.addEventListener("input",e=>{
+  if(e.target.id==="quick-input"){state.quickText=e.target.value}
   if(e.target.id==="filter-search"){
     state.search=e.target.value;const pos=e.target.selectionStart;render();
     const el=$("#filter-search");el.focus();el.setSelectionRange(pos,pos);
