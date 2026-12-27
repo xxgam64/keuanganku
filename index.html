@@ -10,7 +10,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Young+Serif&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
 <style>
 /* Hallmark · macrostructure: Stat-Led Workbench · genre: modern-minimal editorial
  * theme: owner Color Hunt palette 713B4B/A65F70/DDAEAD/F7EEE5 · nav: N3 side-rail
@@ -249,7 +248,16 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-w
   .tile-saldo .big{font-size:clamp(44px,13vw,64px)}
   .bottom-nav button{font-size:10.5px;white-space:nowrap;overflow:hidden}
 }
+.ocr-preview{position:relative;border:2px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface-2)}
+.ocr-preview[hidden],.ocr-progress[hidden]{display:none}
+.ocr-preview img{display:block;width:100%;max-height:320px;object-fit:contain;background:#fff}
+.ocr-scanline{position:absolute;left:0;right:0;top:4%;height:3px;background:var(--accent);box-shadow:0 0 18px 5px var(--accent-soft);animation:ocr-scan 1.6s ease-in-out infinite alternate;pointer-events:none}
+.ocr-scanline[hidden]{display:none}
+@keyframes ocr-scan{from{top:4%}to{top:94%}}
+.ocr-progress{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.ocr-progress>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s ease}
 @media (prefers-reduced-motion:reduce){
+  .ocr-scanline{animation:none;top:50%}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .ticker-track{animation:none;flex-wrap:wrap;width:auto}
 }
@@ -642,7 +650,7 @@ const I18N=[
 ["Catat setiap rupiah yang masuk dan keluar.","Record every rupiah in and out."],
 ["Tambah transaksi","Add transaction"],["Jenis transaksi","Transaction type"],["Pemasukan","Income"],["Pengeluaran","Expenses"],
 ["Tanggal","Date"],["Kategori","Category"],["Jumlah","Amount"],["Keterangan","Note"],
-["Simpan transaksi","Save transaction"],["Pindai struk (OCR)","Scan receipt (OCR)"],
+["Simpan transaksi","Save transaction"],["Pindai struk (OCR)","Scan receipt (OCR)"],["Pindai struk OCR","Scan receipt OCR"],
 ["Impor mutasi CSV","Import CSV statement"],["Semua","All"],["Cari keterangan","Search notes"],
 ["Filter kategori","Category filter"],["Semua kategori","All categories"],["Reset filter","Reset filters"],
 ["transaksi","transactions"],["Belum ada catatan","No records yet"],
@@ -788,6 +796,16 @@ const I18N=[
 ["Transaksi dihapus.","Transaction deleted."],
 ["Struk terbaca. Periksa kategori dan jumlah sebelum menyimpan.","Receipt read. Check category and amount before saving."],
 ["OCR gagal membaca struk. Isi manual saja.","OCR could not read the receipt. Enter it manually."],
+["Memuat mesin OCR...","Loading OCR engine..."],["Mengunduh bahasa OCR...","Downloading OCR language..."],
+["Memindai struk...","Scanning receipt..."],["Membaca nominal...","Reading the amount..."],
+["Pratinjau struk yang dipindai","Preview of scanned receipt"],["Progres pindai struk","Receipt scan progress"],
+["Mesin OCR gagal dimuat. Periksa koneksi internet, lalu coba lagi. Form manual tetap bisa dipakai.","OCR engine failed to load. Check your internet connection, then try again. Manual entry still works."],
+["Format gambar tidak didukung browser ini. Simpan sebagai JPG atau PNG, atau screenshot dulu, lalu pindai lagi.","This browser does not support that image format. Save it as JPG or PNG, or take a screenshot first, then scan again."],
+["Memindai terlalu lama dan dihentikan. Coba foto yang lebih kecil atau lebih terang, atau isi manual.","Scanning took too long and was stopped. Try a smaller or brighter photo, or enter it manually."],
+["OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat.","OCR could not read this image. Try a brighter, straighter, closer photo."],
+["Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.","Receipt read but no total found. Enter the amount manually; category and date were filled in as far as possible."],
+["Nominal lain yang terbaca, ketuk jika totalnya salah:","Other amounts read, tap if the total is wrong:"],
+["Terbaca:","Read:"],["Periksa sebelum simpan.","Check before saving."],
 ["Mutasi CSV tidak terbaca. Periksa format kolomnya.","CSV statement unreadable. Check its column format."],
 ["Catat transaksi","Record a transaction"],
 ["Catat cepat","Quick entry"],
@@ -856,7 +874,7 @@ ko:{
 "Catat setiap rupiah yang masuk dan keluar.":"들어오고 나가는 모든 루피아를 기록하세요.",
 "Tambah transaksi":"거래 추가","Jenis transaksi":"거래 유형","Pemasukan":"수입","Pengeluaran":"지출",
 "Tanggal":"날짜","Kategori":"카테고리","Jumlah":"금액","Keterangan":"메모","Simpan transaksi":"거래 저장",
-"Pindai struk (OCR)":"영수증 스캔 (OCR)","Impor mutasi CSV":"CSV 명세서 가져오기","Semua":"전체",
+"Pindai struk (OCR)":"영수증 스캔 (OCR)","Pindai struk OCR":"영수증 OCR 스캔","Memuat mesin OCR...":"OCR 엔진 로딩 중...","Mengunduh bahasa OCR...":"OCR 언어 다운로드 중...","Memindai struk...":"영수증 스캔 중...","Membaca nominal...":"금액 읽는 중...","Pratinjau struk yang dipindai":"스캔 중인 영수증 미리보기","Progres pindai struk":"영수증 스캔 진행률","Mesin OCR gagal dimuat. Periksa koneksi internet, lalu coba lagi. Form manual tetap bisa dipakai.":"OCR 엔진을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요. 수동 입력은 가능합니다.","Format gambar tidak didukung browser ini. Simpan sebagai JPG atau PNG, atau screenshot dulu, lalu pindai lagi.":"이 브라우저에서 지원하지 않는 이미지 형식입니다. JPG나 PNG로 저장하거나 스크린샷을 찍어 다시 스캔하세요.","Memindai terlalu lama dan dihentikan. Coba foto yang lebih kecil atau lebih terang, atau isi manual.":"스캔이 너무 오래 걸려 중단했습니다. 더 작거나 밝은 사진을 시도하거나 수동으로 입력하세요.","OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat.":"이 이미지를 읽지 못했습니다. 더 밝고 곧고 가까운 사진을 시도하세요.","Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.":"영수증은 읽었지만 총액을 찾지 못했습니다. 금액을 수동으로 입력하세요.","Nominal lain yang terbaca, ketuk jika totalnya salah:":"읽힌 다른 금액, 총액이 틀리면 탭하세요:","Terbaca:":"읽음:","Periksa sebelum simpan.":"저장 전에 확인하세요.","Impor mutasi CSV":"CSV 명세서 가져오기","Semua":"전체",
 "Cari keterangan":"메모 검색","Cari":"검색","Semua kategori":"모든 카테고리","Reset filter":"필터 초기화",
 "Masuk terfilter":"필터된 수입","Keluar terfilter":"필터된 지출","Selisih terfilter":"필터된 차이",
 "transaksi":"거래","Belum ada catatan":"아직 기록 없음","Tidak ada transaksi yang cocok dengan filter ini.":"이 필터와 일치하는 거래가 없습니다.",
@@ -961,7 +979,7 @@ zh:{
 "Catat setiap rupiah yang masuk dan keluar.":"记录每一笔进出的钱。",
 "Tambah transaksi":"添加交易","Jenis transaksi":"交易类型","Pemasukan":"收入","Pengeluaran":"支出",
 "Tanggal":"日期","Kategori":"类别","Jumlah":"金额","Keterangan":"备注","Simpan transaksi":"保存交易",
-"Pindai struk (OCR)":"扫描收据 (OCR)","Impor mutasi CSV":"导入 CSV 明细","Semua":"全部",
+"Pindai struk (OCR)":"扫描收据 (OCR)","Pindai struk OCR":"扫描收据 OCR","Memuat mesin OCR...":"正在加载 OCR 引擎...","Mengunduh bahasa OCR...":"正在下载 OCR 语言...","Memindai struk...":"正在扫描收据...","Membaca nominal...":"正在读取金额...","Pratinjau struk yang dipindai":"扫描收据预览","Progres pindai struk":"收据扫描进度","Mesin OCR gagal dimuat. Periksa koneksi internet, lalu coba lagi. Form manual tetap bisa dipakai.":"OCR 引擎加载失败。检查网络连接后重试。手动填写仍可使用。","Format gambar tidak didukung browser ini. Simpan sebagai JPG atau PNG, atau screenshot dulu, lalu pindai lagi.":"此浏览器不支持该图片格式。保存为 JPG 或 PNG，或先截图，再重新扫描。","Memindai terlalu lama dan dihentikan. Coba foto yang lebih kecil atau lebih terang, atau isi manual.":"扫描时间过长已停止。试试更小或更亮的照片，或手动填写。","OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat.":"无法读取此图片。试试更亮、更正、更近的照片。","Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.":"已读取收据但未找到总计。手动填写金额。","Nominal lain yang terbaca, ketuk jika totalnya salah:":"读取到的其他金额，总计不对时点选：","Terbaca:":"已读：","Periksa sebelum simpan.":"保存前请检查。","Impor mutasi CSV":"导入 CSV 明细","Semua":"全部",
 "Cari keterangan":"搜索备注","Cari":"搜索","Semua kategori":"所有类别","Reset filter":"重置筛选",
 "Masuk terfilter":"筛选收入","Keluar terfilter":"筛选支出","Selisih terfilter":"筛选差额",
 "transaksi":"笔交易","Belum ada catatan":"尚无记录","Tidak ada transaksi yang cocok dengan filter ini.":"没有符合此筛选的交易。",
@@ -1066,7 +1084,7 @@ ja:{
 "Catat setiap rupiah yang masuk dan keluar.":"出入りするすべてのお金を記録。",
 "Tambah transaksi":"取引を追加","Jenis transaksi":"取引タイプ","Pemasukan":"収入","Pengeluaran":"支出",
 "Tanggal":"日付","Kategori":"カテゴリ","Jumlah":"金額","Keterangan":"メモ","Simpan transaksi":"取引を保存",
-"Pindai struk (OCR)":"レシートスキャン (OCR)","Impor mutasi CSV":"CSV明細インポート","Semua":"すべて",
+"Pindai struk (OCR)":"レシートスキャン (OCR)","Pindai struk OCR":"レシートOCRスキャン","Memuat mesin OCR...":"OCRエンジン読み込み中...","Mengunduh bahasa OCR...":"OCR言語ダウンロード中...","Memindai struk...":"レシートスキャン中...","Membaca nominal...":"金額読み取り中...","Pratinjau struk yang dipindai":"スキャン中のレシートプレビュー","Progres pindai struk":"レシートスキャン進捗","Mesin OCR gagal dimuat. Periksa koneksi internet, lalu coba lagi. Form manual tetap bisa dipakai.":"OCRエンジンを読み込めませんでした。接続を確認して再試行してください。手入力は使えます。","Format gambar tidak didukung browser ini. Simpan sebagai JPG atau PNG, atau screenshot dulu, lalu pindai lagi.":"このブラウザはその画像形式に対応していません。JPGかPNGで保存するかスクリーンショットして再スキャンしてください。","Memindai terlalu lama dan dihentikan. Coba foto yang lebih kecil atau lebih terang, atau isi manual.":"スキャンが長すぎて停止しました。小さいか明るい写真を試すか手入力してください。","OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat.":"この画像を読めませんでした。明るくまっすぐ近い写真を試してください。","Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.":"レシートは読めましたが合計が見つかりません。金額を手入力してください。","Nominal lain yang terbaca, ketuk jika totalnya salah:":"読み取れた他の金額、合計が違う場合はタップ：","Terbaca:":"読み取り：","Periksa sebelum simpan.":"保存前に確認してください。","Impor mutasi CSV":"CSV明細インポート","Semua":"すべて",
 "Cari keterangan":"メモ検索","Cari":"検索","Semua kategori":"全カテゴリ","Reset filter":"フィルター初期化",
 "Masuk terfilter":"フィルター収入","Keluar terfilter":"フィルター支出","Selisih terfilter":"フィルター差額",
 "transaksi":"件の取引","Belum ada catatan":"記録はまだありません","Tidak ada transaksi yang cocok dengan filter ini.":"このフィルターに一致する取引はありません。",
@@ -1171,7 +1189,7 @@ ms:{
 "Catat setiap rupiah yang masuk dan keluar.":"Rekod setiap ringgit yang masuk dan keluar.",
 "Tambah transaksi":"Tambah transaksi","Jenis transaksi":"Jenis transaksi","Pemasukan":"Pendapatan","Pengeluaran":"Perbelanjaan",
 "Tanggal":"Tarikh","Kategori":"Kategori","Jumlah":"Jumlah","Keterangan":"Keterangan","Simpan transaksi":"Simpan transaksi",
-"Pindai struk (OCR)":"Imbas resit (OCR)","Impor mutasi CSV":"Import penyata CSV","Semua":"Semua",
+"Pindai struk (OCR)":"Imbas resit (OCR)","Pindai struk OCR":"Imbas resit OCR","Memuat mesin OCR...":"Memuat enjin OCR...","Mengunduh bahasa OCR...":"Memuat turun bahasa OCR...","Memindai struk...":"Mengimbas resit...","Membaca nominal...":"Membaca jumlah...","Pratinjau struk yang dipindai":"Pratonton resit yang diimbas","Progres pindai struk":"Kemajuan imbasan resit","Mesin OCR gagal dimuat. Periksa koneksi internet, lalu coba lagi. Form manual tetap bisa dipakai.":"Enjin OCR gagal dimuat. Semak sambungan internet, cuba lagi. Borang manual tetap boleh digunakan.","Format gambar tidak didukung browser ini. Simpan sebagai JPG atau PNG, atau screenshot dulu, lalu pindai lagi.":"Pelayar ini tidak menyokong format imej itu. Simpan sebagai JPG atau PNG, atau tangkap skrin dahulu, kemudian imbas lagi.","Memindai terlalu lama dan dihentikan. Coba foto yang lebih kecil atau lebih terang, atau isi manual.":"Imbasan terlalu lama dan dihentikan. Cuba foto lebih kecil atau lebih terang, atau isi manual.","OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat.":"OCR gagal membaca imej ini. Cuba foto lebih terang, lurus dan dekat.","Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.":"Resit dibaca tetapi jumlah tidak ditemui. Isi jumlah manual.","Nominal lain yang terbaca, ketuk jika totalnya salah:":"Jumlah lain yang dibaca, ketuk jika jumlahnya salah:","Terbaca:":"Dibaca:","Periksa sebelum simpan.":"Semak sebelum simpan.","Impor mutasi CSV":"Import penyata CSV","Semua":"Semua",
 "Cari keterangan":"Cari keterangan","Cari":"Cari","Semua kategori":"Semua kategori","Reset filter":"Set semula penapis",
 "Masuk terfilter":"Pendapatan ditapis","Keluar terfilter":"Perbelanjaan ditapis","Selisih terfilter":"Perbezaan ditapis",
 "transaksi":"transaksi","Belum ada catatan":"Belum ada rekod","Tidak ada transaksi yang cocok dengan filter ini.":"Tiada transaksi sepadan dengan penapis ini.",
@@ -1276,8 +1294,8 @@ function applyLang(){
     const orig=origText.get(n);
     n.nodeValue=en?translateString(orig):orig;
   }
-  $$("[placeholder],[aria-label],[title]").forEach(el=>{
-    for(const attr of ["placeholder","aria-label","title"]){
+  $$("[placeholder],[aria-label],[title],[alt]").forEach(el=>{
+    for(const attr of ["placeholder","aria-label","title","alt"]){
       if(!el.hasAttribute(attr))continue;
       const key="orig_"+attr.replace(/-/g,"_");
       if(!el.dataset[key])el.dataset[key]=el.getAttribute(attr);
@@ -1804,9 +1822,11 @@ function viewTransaksi(){
             <input type="text" id="tx-note" placeholder="Rincian singkat transaksi"></div>
           <button class="btn btn-accent" type="submit">Simpan transaksi</button>
           <button class="btn btn-ghost" type="button" id="ocr-btn">Pindai struk OCR</button>
+          <div class="ocr-preview" id="ocr-preview" hidden><img id="ocr-preview-img" alt="Pratinjau struk yang dipindai"><span class="ocr-scanline" id="ocr-scanline" hidden></span></div>
+          <div class="ocr-progress" id="ocr-progress" hidden role="progressbar" aria-label="Progres pindai struk" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ocr-progress-bar"></i></div>
+          <p class="hint" id="ocr-status" style="margin:0" role="status"></p>
           <button class="btn btn-ghost" type="button" id="mutasi-btn">Impor mutasi CSV</button>
           <p class="hint" style="margin:0">Format CSV: tanggal, jenis, kategori, jumlah, catatan. Jumlah negatif dibaca sebagai pengeluaran.</p>
-          <p class="hint" id="ocr-status" style="margin:0" role="status"></p>
           <div id="ocr-candidates" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
         </form>
       </div>
@@ -3130,7 +3150,7 @@ function parseReceiptDate(text){
   let m=text.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);
   if(m){
     let [,d,mo,y]=m;d=+d;mo=+mo;y=+y;if(y<100)y+=2000;
-    if(d>12&&mo<=12)[d,mo]=[mo,d];
+    if(mo>12&&d<=12)[d,mo]=[mo,d];
     if(mo>=1&&mo<=12&&d>=1&&d<=31)
       return `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
   }
@@ -3148,14 +3168,15 @@ function parseReceipt(text){
     const low=line.toLowerCase().replace(/0/g,"o");
     const amounts=moneyCandidates(line);
     if(!amounts.length)return;
-    if(/telp|telepon|phone|npwp|no\.?\s*(struk|nota|order|transaksi|invoice)|order\s*(id|no)|kasir|cashier|member|poin|point/.test(low))return;
+    if(/telp|telepon|phone|npwp|no\.?\s*(struk|nota|order|transaksi|invoice|ref|referensi|rekening|meter|token)|order\s*(id|no)|id\s*transaksi|referensi|rekening|kasir|cashier|member|poin|point/.test(low))return;
     if(/\b\d{2}[:.]\d{2}([:.]\d{2})?\b/.test(line)&&amounts.every(a=>a<100000))return;
     for(const amount of amounts){
       let score=0;const reasons=[];
-      if(/grand\s*total|total\s*(bayar|belanja|tagihan|pembayaran|harga)|jumlah\s*(bayar|tagihan|total)|amount\s*due|total\s*due|bayar\s*:/.test(low)){score+=120;reasons.push("label total")}
+      if(/grand\s*total|total\s*(bayar|belanja|tagihan|pembayaran|harga)|jumlah\s*(bayar|tagihan|total|transfer|pembayaran)|nominal\s*(transfer)?|amount\s*due|total\s*due|bayar\s*:/.test(low)){score+=120;reasons.push("label total")}
       else if(/\btotal\b|\bjumlah\b/.test(low)){score+=90;reasons.push("label total")}
       else if(/sub\s*total|subtotal/.test(low)){score+=35;reasons.push("subtotal")}
       if(/tunai|cash|kembali|change|kembalian|uang\s*diterima|paid|dibayar\s*:|saldo|balance/.test(low)){score-=160;reasons.push("tunai/kembali")}
+      if(/biaya\s*(admin|layanan|transfer)/.test(low)&&!/total/.test(low)){score-=130;reasons.push("biaya admin")}
       if(/ppn|pajak|tax|diskon|discount|promo|hemat|voucher/.test(low)){score-=90;reasons.push("pajak/diskon")}
       if(/^\d+\s*[x×]\s*/.test(line)||/\bqty\b|\bjml\b/.test(low))score-=25;
       if(/rp/i.test(line))score+=15;
@@ -3173,8 +3194,8 @@ function parseReceipt(text){
   for(const line of rawLines.slice(0,6)){
     const clean=line.replace(/[^a-zA-Z0-9&.' -]/g,"").trim();
     if(clean.length<3)continue;
-    if(/struk|nota|receipt|invoice|selamat datang|terima kasih|tanggal|kasir/i.test(clean))continue;
-    if(/^\d+$/.test(clean))continue;
+    if(/struk|nota|receipt|invoice|selamat datang|terima kasih|tanggal|kasir|berhasil|dikirim|pembayaran|transfer|dana masuk|uang masuk/i.test(clean))continue;
+    if(/^[\d\s.,:]+$/.test(clean)||/^rp[\d.]+$/i.test(clean))continue;
     merchant=clean.replace(/\s+/g," ");
     break;
   }
@@ -3184,13 +3205,18 @@ function parseReceipt(text){
   if(!category){
     let bestScore=0;
     for(const [cat,re] of RECEIPT_WORDS){
-      const hits=(joined.match(new RegExp(re.source,"gi"))||[]).length;
+      const hits=(joined.match(new RegExp("\\b(?:"+re.source+")\\b","gi"))||[]).length;
       if(hits>bestScore){bestScore=hits;category=cat;catReason=hits+" kata kunci item"}
     }
     if(!bestScore)category="Belanja",catReason="default belanja";
   }
-  const jenis=/transfer masuk|dana masuk|gaji|salary|terima transfer|kredit masuk|top up saldo masuk/i.test(joined)
+  const jenis=/transfer masuk|dana masuk|uang masuk|saldo masuk|diterima dari|terima transfer|kredit masuk|top up saldo masuk|gaji|salary/i.test(joined)
     ?"pemasukan":"pengeluaran";
+  const bankMatch=joined.match(/seabank|bank jago|jago|bca|bri|mandiri|bni|btn|bsi|cimb|danamon|permata|ocbc|dana|ovo|gopay|shopeepay|linkaja/i);
+  const isTransfer=/transfer|dikirim/i.test(joined);
+  if(isTransfer&&category==="Belanja"&&catReason==="default belanja"){category="Lainnya";catReason="transfer/pembayaran"}
+  const note=isTransfer?("Transfer"+(bankMatch?" "+bankMatch[0].replace(/\b\w/g,c=>c.toUpperCase()):""))
+    :(merchant&&/[a-zA-Z]{3}/.test(merchant)?merchant.replace(/\s*\d{6,}\s*/g," ").trim():"");
   if(jenis==="pemasukan"&&/gaji|salary/i.test(joined))category="Gaji";
   const items=rawLines.filter(l=>moneyCandidates(l).length&&
     !/total|tunai|cash|kembali|change|ppn|pajak|diskon/i.test(l))
@@ -3198,76 +3224,163 @@ function parseReceipt(text){
   return {
     total:best?best.amount:0,confident,
     candidates:[...new Map(candidates.map(c=>[c.amount,c])).values()].slice(0,4),
-    merchant,date:parseReceiptDate(joined),category,catReason,jenis,items,
+    merchant,note,date:parseReceiptDate(joined),category,catReason,jenis,items,
     reason:best?best.reasons.join(", ")||"nominal paling masuk akal":""
   };
-}
-async function preprocessReceipt(file){
-  try{
-    const bmp=await createImageBitmap(file);
-    const scale=Math.min(2.2,2000/Math.max(bmp.width,bmp.height));
-    const w=Math.round(bmp.width*Math.max(scale,1)),h=Math.round(bmp.height*Math.max(scale,1));
-    const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
-    const ctx=canvas.getContext("2d",{willReadFrequently:true});
-    ctx.drawImage(bmp,0,0,w,h);
-    const img=ctx.getImageData(0,0,w,h);const d=img.data;
-    let min=255,max=0;
-    const gray=new Uint8ClampedArray(w*h);
-    for(let i=0,p=0;i<d.length;i+=4,p++){
-      const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];
-      gray[p]=g;if(g<min)min=g;if(g>max)max=g;
-    }
-    const range=Math.max(1,max-min);
-    for(let i=0,p=0;i<d.length;i+=4,p++){
-      let g=(gray[p]-min)/range*255;
-      g=g<150?g*.72:Math.min(255,150+(g-150)*1.35);
-      d[i]=d[i+1]=d[i+2]=g;d[i+3]=255;
-    }
-    ctx.putImageData(img,0,0);
-    return await new Promise(r=>canvas.toBlob(r,"image/png"));
-  }catch{return file}
 }
 function ocrScore(text){
   const p=parseReceipt(text);
   return (p.total?50:0)+(p.confident?40:0)+(p.date?15:0)+(p.merchant?10:0)+Math.min(20,String(text).length/80);
 }
 window.__parseReceipt=parseReceipt;
+async function preprocessReceipt(file){
+  let bmp;
+  try{bmp=await createImageBitmap(file)}catch{throw new Error("ocr-format")}
+  const maxSide=Math.max(bmp.width,bmp.height);
+  const scale=maxSide>2000?2000/maxSide:maxSide<900?Math.min(2,900/maxSide):1;
+  const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));
+  const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+  ctx.drawImage(bmp,0,0,w,h);
+  if(bmp.close)bmp.close();
+  const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",0.92));
+  return blob||file;
+}
+/* OCR engine loads lazily with CDN fallbacks. Explicit PSM 3 (auto page
+   segmentation): the library default missed large nominal text on bank
+   screenshots, which is how this bug was reproduced. */
+const OCR_SOURCES=[
+ {script:"https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js",
+  worker:"https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/worker.min.js"},
+ {script:"https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js",
+  worker:"https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js"},
+ {script:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
+  worker:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js"}
+];
+const OCR_LANG_PATHS=["https://tessdata.projectnaptha.com/4.0.0",
+  "https://raw.githubusercontent.com/naptha/tessdata/gh-pages/4.0.0"];
+let ocrWorker=null,ocrBusy=false,ocrPreviewUrl="";
+function ocrT(t){return state.lang==="id"?t:translateString(t)}
+function ocrSetStatus(text,pct){
+  const st=$("#ocr-status");if(st)st.textContent=ocrT(text);
+  const wrap=$("#ocr-progress"),bar=$("#ocr-progress-bar");
+  if(wrap&&bar){
+    wrap.hidden=pct==null;
+    if(pct!=null){bar.style.width=Math.max(0,Math.min(100,pct))+"%";
+      wrap.setAttribute("aria-valuenow",String(Math.round(pct)))}
+  }
+}
+function ocrLogger(m){
+  if(m.status==="recognizing text")
+    ocrSetStatus("Memindai struk... "+Math.round(m.progress*100)+"%",10+m.progress*85);
+  else if(m.status==="loading language traineddata")
+    ocrSetStatus("Mengunduh bahasa OCR...",5);
+  else if(m.status==="loading tesseract core"||m.status==="initializing tesseract")
+    ocrSetStatus("Memuat mesin OCR...",2);
+  else if(m.status==="initializing api")
+    ocrSetStatus("Membaca nominal...",8);
+}
+function loadOcrScript(url){
+  return new Promise((resolve,reject)=>{
+    const el=document.createElement("script");el.src=url;
+    const timer=setTimeout(()=>{el.remove();reject(new Error("ocr-load"))},20000);
+    el.onload=()=>{clearTimeout(timer);resolve()};
+    el.onerror=()=>{clearTimeout(timer);el.remove();reject(new Error("ocr-load"))};
+    document.head.appendChild(el);
+  });
+}
+async function ensureOcrWorker(){
+  if(ocrWorker)return ocrWorker;
+  let lastErr=null;
+  for(const src of OCR_SOURCES){
+    try{
+      if(!window.Tesseract)await loadOcrScript(src.script);
+      for(const langPath of OCR_LANG_PATHS){
+        try{
+          ocrWorker=await Tesseract.createWorker("ind+eng",1,{
+            workerPath:src.worker,
+            corePath:"https://unpkg.com/tesseract.js-core@5.1.0",
+            langPath,gzip:true,logger:ocrLogger});
+          return ocrWorker;
+        }catch(e){lastErr=e;ocrWorker=null}
+      }
+    }catch(e){lastErr=e}
+  }
+  throw lastErr||new Error("ocr-load");
+}
+function ocrWithTimeout(promise,ms){
+  return Promise.race([promise,new Promise((_,reject)=>
+    setTimeout(()=>reject(new Error("ocr-timeout")),ms))]);
+}
+function ocrShowPreview(file,scanning){
+  if(file){
+    if(ocrPreviewUrl)URL.revokeObjectURL(ocrPreviewUrl);
+    ocrPreviewUrl=URL.createObjectURL(file);
+  }
+  const box=$("#ocr-preview"),img=$("#ocr-preview-img"),line=$("#ocr-scanline");
+  if(box&&img&&ocrPreviewUrl){img.src=ocrPreviewUrl;box.hidden=false}
+  if(line)line.hidden=!scanning;
+}
 $("#ocr-file").addEventListener("change",async e=>{
-  const file=e.target.files[0];e.target.value="";if(!file)return;
-  const status=$("#ocr-status");const candBox=$("#ocr-candidates");
-  if(candBox)candBox.innerHTML="";
-  if(!window.Tesseract){toast("Mesin OCR belum termuat. Periksa koneksi, lalu coba lagi.");return}
-  if(status)status.textContent="Memindai struk, mempertajam gambar lalu membaca total, tanggal, dan kategori.";
+  const file=e.target.files[0];e.target.value="";if(!file||ocrBusy)return;
+  ocrBusy=true;
+  const btn=$("#ocr-btn");if(btn){btn.disabled=true;btn.setAttribute("aria-busy","true")}
+  const candBox=$("#ocr-candidates");if(candBox)candBox.innerHTML="";
+  ocrShowPreview(file,true);
+  ocrSetStatus("Memuat mesin OCR...",2);
   try{
-    const sharp=await preprocessReceipt(file);
-    const [a,b]=await Promise.allSettled([
-      Tesseract.recognize(sharp,"ind+eng"),
-      Tesseract.recognize(file,"ind+eng")
-    ]);
-    const texts=[a,b].filter(r=>r.status==="fulfilled").map(r=>r.value.data.text);
-    if(!texts.length)throw new Error("ocr failed");
-    texts.sort((x,y)=>ocrScore(y)-ocrScore(x));
-    const r=parseReceipt(texts[0]);
-    if(r.jenis!==state.formJenis){state.formJenis=r.jenis;render()}
+    const worker=await ocrWithTimeout(ensureOcrWorker(),60000);
+    ocrSetStatus("Memindai struk... 0%",10);
+    const img=await preprocessReceipt(file);
+    await worker.setParameters({tessedit_pageseg_mode:"3"});
+    let best=await ocrWithTimeout(worker.recognize(img),90000);
+    let r=parseReceipt(best.data.text);
+    if(!r.total||!r.confident){
+      ocrSetStatus("Membaca nominal...",95);
+      await worker.setParameters({tessedit_pageseg_mode:"11"});
+      const second=await ocrWithTimeout(worker.recognize(img),90000);
+      if(ocrScore(second.data.text)>ocrScore(best.data.text)){
+        best=second;r=parseReceipt(best.data.text);
+      }
+    }
+    if(r.jenis!==state.formJenis){state.formJenis=r.jenis;render();ocrShowPreview(null,false)}
     if(r.total)$("#tx-amount").value=r.total;
     if(r.date)$("#tx-date").value=r.date;
     const catSel=$("#tx-cat");
     if(catSel&&[...catSel.options].some(o=>o.value===r.category))catSel.value=r.category;
-    if(status)status.textContent=r.total
-      ?`Terbaca: ${r.merchant||"struk"} · total ${rp(r.total)} (${r.reason}) · kategori ${r.category} (${r.catReason})${r.date?" · tanggal "+dateName(r.date):""}. Periksa sebelum simpan.`
-      :"Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.";
-    if(candBox&&r.candidates.length>1){
-      candBox.innerHTML="<span class=\"hint\">Nominal lain yang terbaca, ketuk jika totalnya salah:</span> "+
+    if(r.note)$("#tx-note").value=r.note;
+    ocrSetStatus(r.total
+      ?`Terbaca: ${r.note||r.merchant||"struk"} · total ${rp(r.total)} · kategori ${r.category}${r.date?" · tanggal "+dateName(r.date):""}. Periksa sebelum simpan.`
+      :"Struk terbaca tapi total tidak ditemukan. Isi nominal manual, kategori dan tanggal sudah diisi sebisanya.",null);
+    const box2=$("#ocr-candidates");
+    if(box2&&r.candidates.length>1){
+      box2.innerHTML="<span class=\"hint\">"+ocrT("Nominal lain yang terbaca, ketuk jika totalnya salah:")+"</span> "+
         r.candidates.map(c=>`<button class="chip" type="button" data-ocr-amount="${c.amount}">${rp(c.amount)}</button>`).join(" ");
     }
-    confettiBurst?.();
-  }catch{if(status)status.textContent="OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat."}
+    if(r.total)confettiBurst?.();
+  }catch(err){
+    const code=err&&err.message;
+    const msg=code==="ocr-format"
+      ?"Format gambar tidak didukung browser ini. Simpan sebagai JPG atau PNG, atau screenshot dulu, lalu pindai lagi."
+      :code==="ocr-timeout"
+      ?"Memindai terlalu lama dan dihentikan. Coba foto yang lebih kecil atau lebih terang, atau isi manual."
+      :code==="ocr-load"
+      ?"Mesin OCR gagal dimuat. Periksa koneksi internet, lalu coba lagi. Form manual tetap bisa dipakai."
+      :"OCR gagal membaca gambar ini. Coba foto yang lebih terang, lurus, dan dekat.";
+    ocrSetStatus(msg,null);toast(ocrT(msg));
+    if(ocrWorker){try{await ocrWorker.terminate()}catch{}ocrWorker=null}
+  }finally{
+    ocrBusy=false;
+    const b2=$("#ocr-btn");if(b2){b2.disabled=false;b2.removeAttribute("aria-busy")}
+    const line=$("#ocr-scanline");if(line)line.hidden=true;
+    const wrap=$("#ocr-progress");if(wrap)wrap.hidden=true;
+  }
 });
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-ocr-amount]");if(!b)return;
   $("#tx-amount").value=b.dataset.ocrAmount;
-  const status=$("#ocr-status");
-  if(status)status.textContent="Nominal diganti ke "+rp(Number(b.dataset.ocrAmount))+". Periksa sebelum simpan.";
+  ocrSetStatus("Nominal diganti ke "+rp(Number(b.dataset.ocrAmount))+". Periksa sebelum simpan.",null);
 });
 
 /* Theme and wordmark */
