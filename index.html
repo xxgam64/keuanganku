@@ -6,6 +6,12 @@
 <title>GamMenkeu, Buku Kas dan Arus Kas</title>
 <meta name="description" content="GamMenkeu: pencatatan arus kas, evaluasi anggaran 50/30/20, histori bulanan, portofolio aset, dan rencana tagihan.">
 <meta name="theme-color" content="#713b4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="GamMenkeu">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23713b4b'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='36' fill='%23f7eee5' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,6 +218,8 @@ form.stack{display:flex;flex-direction:column;gap:16px}
 .chat-form input{flex:1}
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:var(--ink);color:var(--paper);padding:14px 22px;border-radius:var(--radius);font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:60;max-width:min(92vw,560px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.install-btn[hidden]{display:none}
+@media (max-width:760px){.topbar .install-btn{grid-column:1/-1}}
 dialog{border:0;border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:30px;max-width:min(92vw,440px);box-shadow:0 24px 60px rgba(0,0,0,.28)}
 dialog::backdrop{background:rgba(10,18,14,.55)}
 dialog h2{font-size:30px;margin-bottom:10px}
@@ -460,6 +468,7 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
         <button type="button" data-lang="ms" aria-pressed="false">MS</button>
       </div>
       <button class="btn btn-rail" type="button" id="theme-toggle">Mode gelap</button>
+      <button class="btn btn-rail install-btn" type="button" id="install-rail" hidden>Instal aplikasi</button>
       <button class="btn btn-rail" type="button" id="auth-rail-btn">Masuk</button>
       <p class="status" id="access-status">Memuat sesi.</p>
     </div>
@@ -480,6 +489,7 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
         <option value="zh">中文</option><option value="ja">日本語</option><option value="ms">MS</option></select>
       <button class="btn btn-ghost" type="button" id="theme-top">Mode gelap</button>
       <button class="btn btn-ghost btn-small" type="button" id="auth-top-btn">Masuk</button>
+      <button class="btn btn-ghost btn-small install-btn" type="button" id="install-top" hidden>Instal aplikasi</button>
       <button class="btn btn-accent btn-small" type="button" data-quick="pengeluaran">Entri baru</button>
     </div>
     <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
@@ -619,7 +629,10 @@ const I18N=[
 ["Buku kas pribadi, dirapikan seperti laporan keuangan.","Personal cash book, kept like a financial report."],
 ["Pintasan entri","Quick entry"],["Catat pengeluaran","Record expense"],["Catat pemasukan","Record income"],
 ["Mode gelap","Dark mode"],["Mode terang","Light mode"],["Keluar sesi","Log out"],["Masuk","Log in"],
-["Periode aktif","Active period"],["Ekspor CSV","Export CSV"],["Ekspor Excel","Export Excel"],["Cetak laporan","Print report"],["Entri baru","New entry"],
+["Periode aktif","Active period"],["Ekspor CSV","Export CSV"],["Ekspor Excel","Export Excel"],["Cetak laporan","Print report"],["Entri baru","New entry"],["Instal aplikasi","Install app"],
+["Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.","On iPhone: tap Share, then Add to Home Screen."],
+["Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.","Open the browser menu, then choose install app or add to home screen."],
+["GamMenkeu terpasang. Buka dari layar utama.","GamMenkeu is installed. Open it from your home screen."],
 ["Angka di halaman ini berasal dari catatan Anda sendiri.","Every figure on this page comes from your own records."],
 ["Memuat sesi.","Loading session."],["Pengguna tamu. Penyimpanan lokal di perangkat ini.","Guest user. Local storage on this device."],
 ["tersinkron ke akun Anda.","synced to your account."],["Belum masuk.","Not signed in."],
@@ -847,7 +860,10 @@ ko:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"개인 가계부, 재무 보고서처럼 정리됩니다.",
 "Pintasan entri":"빠른 입력","Catat pengeluaran":"지출 기록","Catat pemasukan":"수입 기록",
 "Mode gelap":"다크 모드","Mode terang":"라이트 모드","Keluar sesi":"로그아웃","Masuk":"로그인",
-"Periode aktif":"활성 기간","Ekspor CSV":"CSV 내보내기","Ekspor Excel":"Excel 내보내기","Cetak laporan":"보고서 인쇄","Entri baru":"새 항목",
+"Periode aktif":"활성 기간","Ekspor CSV":"CSV 내보내기","Ekspor Excel":"Excel 내보내기","Cetak laporan":"보고서 인쇄","Entri baru":"새 항목","Instal aplikasi":"앱 설치",
+"Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"iPhone에서는 공유를 누른 뒤 홈 화면에 추가를 선택하세요.",
+"Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"브라우저 메뉴를 열고 앱 설치 또는 홈 화면에 추가를 선택하세요.",
+"GamMenkeu terpasang. Buka dari layar utama.":"GamMenkeu가 설치되었습니다. 홈 화면에서 여세요.",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"이 페이지의 모든 숫자는 본인의 기록에서 나옵니다.",
 "Memuat sesi.":"세션 불러오는 중.","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"게스트 사용자. 이 기기에 로컬 저장됩니다.",
 "tersinkron ke akun Anda.":"계정에 동기화됨.","Belum masuk.":"로그인하지 않음.",
@@ -952,7 +968,10 @@ zh:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"个人账本，像财务报告一样整洁。",
 "Pintasan entri":"快速录入","Catat pengeluaran":"记录支出","Catat pemasukan":"记录收入",
 "Mode gelap":"深色模式","Mode terang":"浅色模式","Keluar sesi":"退出登录","Masuk":"登录",
-"Periode aktif":"当前期间","Ekspor CSV":"导出 CSV","Ekspor Excel":"导出 Excel","Cetak laporan":"打印报告","Entri baru":"新条目",
+"Periode aktif":"当前期间","Ekspor CSV":"导出 CSV","Ekspor Excel":"导出 Excel","Cetak laporan":"打印报告","Entri baru":"新条目","Instal aplikasi":"安装应用",
+"Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"在 iPhone 上：点按分享，然后选择添加到主屏幕。",
+"Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"打开浏览器菜单，然后选择安装应用或添加到主屏幕。",
+"GamMenkeu terpasang. Buka dari layar utama.":"GamMenkeu 已安装。从主屏幕打开它。",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"本页所有数字均来自您自己的记录。",
 "Memuat sesi.":"正在加载会话。","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"访客用户。数据保存在此设备本地。",
 "tersinkron ke akun Anda.":"已同步到您的账户。","Belum masuk.":"尚未登录。",
@@ -1057,7 +1076,10 @@ ja:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"個人の家計簿、財務報告書のように整理。",
 "Pintasan entri":"クイック入力","Catat pengeluaran":"支出を記録","Catat pemasukan":"収入を記録",
 "Mode gelap":"ダークモード","Mode terang":"ライトモード","Keluar sesi":"ログアウト","Masuk":"ログイン",
-"Periode aktif":"対象期間","Ekspor CSV":"CSV出力","Ekspor Excel":"Excel出力","Cetak laporan":"レポート印刷","Entri baru":"新規入力",
+"Periode aktif":"対象期間","Ekspor CSV":"CSV出力","Ekspor Excel":"Excel出力","Cetak laporan":"レポート印刷","Entri baru":"新規入力","Instal aplikasi":"アプリをインストール",
+"Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"iPhoneでは共有をタップし、ホーム画面に追加を選んでください。",
+"Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"ブラウザのメニューを開き、アプリをインストールまたはホーム画面に追加を選んでください。",
+"GamMenkeu terpasang. Buka dari layar utama.":"GamMenkeuをインストールしました。ホーム画面から開いてください。",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"このページの数字はすべて自分の記録からです。",
 "Memuat sesi.":"セッション読み込み中。","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"ゲストユーザー。この端末にローカル保存。",
 "tersinkron ke akun Anda.":"アカウントに同期済み。","Belum masuk.":"未ログイン。",
@@ -1162,7 +1184,10 @@ ms:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"Buku tunai peribadi, disusun seperti laporan kewangan.",
 "Pintasan entri":"Pintasan entri","Catat pengeluaran":"Rekod perbelanjaan","Catat pemasukan":"Rekod pendapatan",
 "Mode gelap":"Mod gelap","Mode terang":"Mod terang","Keluar sesi":"Log keluar","Masuk":"Log masuk",
-"Periode aktif":"Tempoh aktif","Ekspor CSV":"Eksport CSV","Ekspor Excel":"Eksport Excel","Cetak laporan":"Cetak laporan","Entri baru":"Entri baharu",
+"Periode aktif":"Tempoh aktif","Ekspor CSV":"Eksport CSV","Ekspor Excel":"Eksport Excel","Cetak laporan":"Cetak laporan","Entri baru":"Entri baharu","Instal aplikasi":"Pasang aplikasi",
+"Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"Di iPhone: ketik Kongsi, kemudian Tambah ke Skrin Utama.",
+"Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"Buka menu pelayar, kemudian pilih pasang aplikasi atau tambah ke skrin utama.",
+"GamMenkeu terpasang. Buka dari layar utama.":"GamMenkeu telah dipasang. Buka dari skrin utama.",
 "Angka di halaman ini berasal dari catatan Anda sendiri.":"Semua angka di halaman ini berasal daripada rekod anda sendiri.",
 "Memuat sesi.":"Memuatkan sesi.","Pengguna tamu. Penyimpanan lokal di perangkat ini.":"Pengguna tetamu. Storan setempat pada peranti ini.",
 "tersinkron ke akun Anda.":"disegerakkan ke akaun anda.","Belum masuk.":"Belum log masuk.",
@@ -3404,6 +3429,53 @@ $("#wordmark").innerHTML=[..."GamMenkeu"].map((c,i)=>
 $("#footer-word").innerHTML=[..."GamMenkeu"].map((c,i)=>
   `<span class="glyph" style="transition-delay:${i*30}ms">${c}</span>`).join("");
 render();
+
+/* PWA: tombol instal + service worker offline aman (network-first) */
+(function(){
+  const buttons=$$(".install-btn");
+  const standalone=matchMedia("(display-mode: standalone)").matches
+    ||matchMedia("(display-mode: fullscreen)").matches
+    ||navigator.standalone===true;
+  let deferredPrompt=null;
+  function showButtons(show){buttons.forEach(b=>{b.hidden=!show})}
+  function installToast(msg){
+    toast(state.lang==="id"?msg:translateString(msg));
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>$("#toast").classList.remove("show"),7000);
+  }
+  if(!standalone)showButtons(true);
+  addEventListener("beforeinstallprompt",e=>{
+    e.preventDefault();
+    deferredPrompt=e;
+    if(!standalone)showButtons(true);
+  });
+  addEventListener("appinstalled",()=>{
+    deferredPrompt=null;
+    showButtons(false);
+    installToast("GamMenkeu terpasang. Buka dari layar utama.");
+  });
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
+    ||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  buttons.forEach(b=>b.addEventListener("click",async()=>{
+    if(deferredPrompt){
+      const promptEvent=deferredPrompt;
+      deferredPrompt=null;
+      promptEvent.prompt();
+      try{await promptEvent.userChoice}catch(err){/* prompt ditutup user */}
+      return;
+    }
+    installToast(isIOS
+      ?"Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama."
+      :"Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.");
+  }));
+  if("serviceWorker" in navigator
+    &&(location.protocol==="https:"
+      ||["localhost","127.0.0.1"].includes(location.hostname))){
+    addEventListener("load",()=>{
+      navigator.serviceWorker.register("sw.js").catch(()=>{/* offline bonus, aplikasi tetap jalan */});
+    });
+  }
+})();
 
 /* Livelier layer: tilt, confetti, cursor trail, scroll progress */
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
