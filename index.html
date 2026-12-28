@@ -54,7 +54,7 @@ p{margin:0}
 .shell{display:grid;grid-template-columns:var(--rail-w) minmax(0,1fr);min-height:100svh}
 
 /* Rail */
-.rail{background:var(--rail);color:var(--on-rail);padding:28px 20px;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100svh}
+.rail{background:var(--rail);color:var(--on-rail);padding:28px 20px;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100svh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--rail-line) transparent}
 .wordmark{font-family:var(--font-display);font-size:clamp(25px,2vw,32px);letter-spacing:-.02em;white-space:nowrap;line-height:1.15;color:var(--on-rail);text-decoration:none;display:block}
 .wordmark .glyph{display:inline-block;transition:transform .18s ease,color .18s ease}
 .wordmark:hover .glyph{transform:translateY(-4px) rotate(-3deg);color:#ddaead}
@@ -75,7 +75,27 @@ p{margin:0}
 .btn-rail{background:transparent;border-color:var(--on-rail-muted);color:var(--on-rail);width:100%}
 .btn-rail:hover{background:var(--rail-2)}
 .btn-small{min-height:44px;padding:8px 14px;font-size:14px}
-.status{color:var(--on-rail-muted);font-size:13px;line-height:1.45}
+.status{color:var(--on-rail-muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+/* Jendela pendek: rail memadat supaya status akun tetap kelihatan, scroll internal jadi cadangan terakhir */
+@media (max-height:1020px){
+  .rail{padding:18px 20px;gap:16px}
+  .wordmark-sub{margin-top:4px}
+  .nav button{min-height:42px;padding:8px 12px}
+  .rail-actions{gap:6px}
+  .rail-actions .btn-rail{min-height:42px;padding:8px 14px}
+  .rail-actions .lang-seg button{min-height:38px}
+}
+@media (max-height:820px){
+  .rail{padding:14px 18px;gap:12px}
+  .wordmark{font-size:26px}
+  .wordmark-sub{display:none}
+  .nav{gap:2px}
+  .nav button{min-height:40px;padding:6px 12px}
+  .rail-actions{gap:5px}
+  .rail-actions .label{display:none}
+  .rail-actions .btn-rail{min-height:40px;padding:6px 14px}
+  .rail-actions .lang-seg button{min-height:34px}
+}
 
 /* Main */
 main{padding:28px clamp(16px,3.5vw,48px) 96px;min-width:0}
