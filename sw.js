@@ -2,15 +2,18 @@
    Network-first untuk semua GET same-origin, jadi saat online selalu
    versi terbaru yang tampil. Cache hanya cadangan saat offline.
    Cross-origin (Firebase, fonts, CDN OCR) tidak pernah disentuh. */
-const CACHE = "gammenkeu-pwa-v1";
+const CACHE = "gammenkeu-pwa-v2";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png",
   "./icon-192.svg",
   "./icon-512.svg",
-  "./icon-maskable-512.svg",
-  "./apple-touch-icon.svg"
+  "./icon-maskable-512.svg"
 ];
 
 self.addEventListener("install", (event) => {
