@@ -13,6 +13,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="GamMenkeu">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23713b4b'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='36' fill='%23f7eee5' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
+<script>
+/* Tema sebelum render: Otomatis ikuti perangkat, pilihan manual lama tetap dipakai. */
+(function(){try{
+  var mode=localStorage.getItem("gammenkeu_theme");
+  if(mode!=="auto"&&mode!=="light"&&mode!=="dark")mode="auto";
+  var dark=mode==="dark"||(mode==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme=dark?"dark":"light";
+  document.documentElement.dataset.themeMode=mode;
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",dark?"#2a161d":"#713b4b");
+}catch(e){}})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Young+Serif&display=swap" rel="stylesheet">
@@ -25,7 +37,7 @@
  * Palette redrawn from signal-red-only: finance needs masuk and keluar semantics.
  * Type redrawn: Young Serif display kept, Plus Jakarta Sans for UI (original brand face, app legibility).
  */
-:root{
+:root{color-scheme:light;
   --paper:#f7eee5; --surface:#fffdf9; --surface-2:#f0dfdc; --ink:#4a2531; --muted:#7a5560;
   --rail:#713b4b; --rail-2:#8a4a5c; --on-rail:#f7eee5; --on-rail-muted:#e8c4c2;
   --accent:#a65f70; --accent-ink:#ffffff; --accent-soft:#f3e2e0;
@@ -35,7 +47,7 @@
   --font-ui:"Plus Jakarta Sans",system-ui,sans-serif;
   --radius:4px; --rail-w:252px;
 }
-[data-theme="dark"]{
+[data-theme="dark"]{color-scheme:dark;
   --paper:#2a161d; --surface:#3a1f28; --surface-2:#482833; --ink:#f7eee5; --muted:#ddaead;
   --rail:#1f1016; --rail-2:#3a1f28; --accent:#ddaead; --accent-ink:#4a2531; --accent-soft:#54303e;
   --red:#efa8b8; --red-soft:#4d2230; --amber:#e0a458; --amber-soft:#382b18;
@@ -487,7 +499,7 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
         <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
         <button type="button" data-lang="ms" aria-pressed="false">MS</button>
       </div>
-      <button class="btn btn-rail" type="button" id="theme-toggle">Mode gelap</button>
+      <button class="btn btn-rail" type="button" id="theme-toggle">Tema otomatis</button>
       <button class="btn btn-rail install-btn" type="button" id="install-rail" hidden>Instal aplikasi</button>
       <button class="btn btn-rail" type="button" id="auth-rail-btn">Masuk</button>
       <p class="status" id="access-status">Memuat sesi.</p>
@@ -507,7 +519,7 @@ dialog .lang-choices{display:grid;gap:10px;margin-top:18px}
       <select id="lang-top" aria-label="Bahasa / Language" style="min-height:44px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;padding:0 10px">
         <option value="id">ID</option><option value="en">EN</option><option value="ko">한국어</option>
         <option value="zh">中文</option><option value="ja">日本語</option><option value="ms">MS</option></select>
-      <button class="btn btn-ghost" type="button" id="theme-top">Mode gelap</button>
+      <button class="btn btn-ghost" type="button" id="theme-top">Tema otomatis</button>
       <button class="btn btn-ghost btn-small" type="button" id="auth-top-btn">Masuk</button>
       <button class="btn btn-ghost btn-small install-btn" type="button" id="install-top" hidden>Instal aplikasi</button>
       <button class="btn btn-accent btn-small" type="button" data-quick="pengeluaran">Entri baru</button>
@@ -648,7 +660,7 @@ function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("sh
 const I18N=[
 ["Buku kas pribadi, dirapikan seperti laporan keuangan.","Personal cash book, kept like a financial report."],
 ["Pintasan entri","Quick entry"],["Catat pengeluaran","Record expense"],["Catat pemasukan","Record income"],
-["Mode gelap","Dark mode"],["Mode terang","Light mode"],["Keluar sesi","Log out"],["Masuk","Log in"],
+["Mode gelap","Dark mode"],["Mode terang","Light mode"],["Tema otomatis","Auto theme"],["Tema terang","Light theme"],["Tema gelap","Dark theme"],["Keluar sesi","Log out"],["Masuk","Log in"],
 ["Periode aktif","Active period"],["Ekspor CSV","Export CSV"],["Ekspor Excel","Export Excel"],["Cetak laporan","Print report"],["Entri baru","New entry"],["Instal aplikasi","Install app"],
 ["Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.","On iPhone: tap Share, then Add to Home Screen."],
 ["Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.","Open the browser menu, then choose install app or add to home screen."],
@@ -879,7 +891,7 @@ const LANG_MAPS={
 ko:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"개인 가계부, 재무 보고서처럼 정리됩니다.",
 "Pintasan entri":"빠른 입력","Catat pengeluaran":"지출 기록","Catat pemasukan":"수입 기록",
-"Mode gelap":"다크 모드","Mode terang":"라이트 모드","Keluar sesi":"로그아웃","Masuk":"로그인",
+"Mode gelap":"다크 모드","Mode terang":"라이트 모드","Tema otomatis":"자동 테마","Tema terang":"라이트 테마","Tema gelap":"다크 테마","Keluar sesi":"로그아웃","Masuk":"로그인",
 "Periode aktif":"활성 기간","Ekspor CSV":"CSV 내보내기","Ekspor Excel":"Excel 내보내기","Cetak laporan":"보고서 인쇄","Entri baru":"새 항목","Instal aplikasi":"앱 설치",
 "Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"iPhone에서는 공유를 누른 뒤 홈 화면에 추가를 선택하세요.",
 "Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"브라우저 메뉴를 열고 앱 설치 또는 홈 화면에 추가를 선택하세요.",
@@ -987,7 +999,7 @@ ko:{
 zh:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"个人账本，像财务报告一样整洁。",
 "Pintasan entri":"快速录入","Catat pengeluaran":"记录支出","Catat pemasukan":"记录收入",
-"Mode gelap":"深色模式","Mode terang":"浅色模式","Keluar sesi":"退出登录","Masuk":"登录",
+"Mode gelap":"深色模式","Mode terang":"浅色模式","Tema otomatis":"自动主题","Tema terang":"浅色主题","Tema gelap":"深色主题","Keluar sesi":"退出登录","Masuk":"登录",
 "Periode aktif":"当前期间","Ekspor CSV":"导出 CSV","Ekspor Excel":"导出 Excel","Cetak laporan":"打印报告","Entri baru":"新条目","Instal aplikasi":"安装应用",
 "Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"在 iPhone 上：点按分享，然后选择添加到主屏幕。",
 "Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"打开浏览器菜单，然后选择安装应用或添加到主屏幕。",
@@ -1095,7 +1107,7 @@ zh:{
 ja:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"個人の家計簿、財務報告書のように整理。",
 "Pintasan entri":"クイック入力","Catat pengeluaran":"支出を記録","Catat pemasukan":"収入を記録",
-"Mode gelap":"ダークモード","Mode terang":"ライトモード","Keluar sesi":"ログアウト","Masuk":"ログイン",
+"Mode gelap":"ダークモード","Mode terang":"ライトモード","Tema otomatis":"自動テーマ","Tema terang":"ライトテーマ","Tema gelap":"ダークテーマ","Keluar sesi":"ログアウト","Masuk":"ログイン",
 "Periode aktif":"対象期間","Ekspor CSV":"CSV出力","Ekspor Excel":"Excel出力","Cetak laporan":"レポート印刷","Entri baru":"新規入力","Instal aplikasi":"アプリをインストール",
 "Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"iPhoneでは共有をタップし、ホーム画面に追加を選んでください。",
 "Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"ブラウザのメニューを開き、アプリをインストールまたはホーム画面に追加を選んでください。",
@@ -1203,7 +1215,7 @@ ja:{
 ms:{
 "Buku kas pribadi, dirapikan seperti laporan keuangan.":"Buku tunai peribadi, disusun seperti laporan kewangan.",
 "Pintasan entri":"Pintasan entri","Catat pengeluaran":"Rekod perbelanjaan","Catat pemasukan":"Rekod pendapatan",
-"Mode gelap":"Mod gelap","Mode terang":"Mod terang","Keluar sesi":"Log keluar","Masuk":"Log masuk",
+"Mode gelap":"Mod gelap","Mode terang":"Mod terang","Tema otomatis":"Tema automatik","Tema terang":"Tema terang","Tema gelap":"Tema gelap","Keluar sesi":"Log keluar","Masuk":"Log masuk",
 "Periode aktif":"Tempoh aktif","Ekspor CSV":"Eksport CSV","Ekspor Excel":"Eksport Excel","Cetak laporan":"Cetak laporan","Entri baru":"Entri baharu","Instal aplikasi":"Pasang aplikasi",
 "Di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Utama.":"Di iPhone: ketik Kongsi, kemudian Tambah ke Skrin Utama.",
 "Buka menu browser, lalu pilih pasang aplikasi atau tambahkan ke layar utama.":"Buka menu pelayar, kemudian pilih pasang aplikasi atau tambah ke skrin utama.",
@@ -3431,19 +3443,30 @@ document.addEventListener("click",e=>{
   ocrSetStatus("Nominal diganti ke "+rp(Number(b.dataset.ocrAmount))+". Periksa sebelum simpan.",null);
 });
 
-/* Theme and wordmark */
-function applyTheme(theme){
-  document.documentElement.dataset.theme=theme;
-  localStorage.setItem("gammenkeu_theme",theme);
-  const label=theme==="dark"?"Mode terang":"Mode gelap";
+/* Theme and wordmark: Otomatis ikuti perangkat, Terang/Gelap manual. */
+const themeMq=window.matchMedia("(prefers-color-scheme: dark)");
+let themeMode=["auto","light","dark"].includes(localStorage.getItem("gammenkeu_theme"))
+  ?localStorage.getItem("gammenkeu_theme"):"auto";
+function applyTheme(){
+  const dark=themeMode==="dark"||(themeMode==="auto"&&themeMq.matches);
+  document.documentElement.dataset.theme=dark?"dark":"light";
+  document.documentElement.dataset.themeMode=themeMode;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",dark?"#2a161d":"#713b4b");
+  const label=themeMode==="auto"?"Tema otomatis":themeMode==="light"?"Tema terang":"Tema gelap";
   $("#theme-toggle").textContent=label;
   const top=$("#theme-top");if(top)top.textContent=label;
   applyLang();
 }
-const flipTheme=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
-$("#theme-toggle").addEventListener("click",flipTheme);
-$("#theme-top").addEventListener("click",flipTheme);
-applyTheme(localStorage.getItem("gammenkeu_theme")==="dark"?"dark":"light");
+function cycleTheme(){
+  themeMode=themeMode==="auto"?"light":themeMode==="light"?"dark":"auto";
+  localStorage.setItem("gammenkeu_theme",themeMode);
+  applyTheme();
+}
+$("#theme-toggle").addEventListener("click",cycleTheme);
+$("#theme-top").addEventListener("click",cycleTheme);
+if(themeMq.addEventListener)themeMq.addEventListener("change",()=>{if(themeMode==="auto")applyTheme()});
+applyTheme();
 $("#wordmark").innerHTML=[..."GamMenkeu"].map((c,i)=>
   `<span class="glyph" style="transition-delay:${i*25}ms">${c}</span>`).join("");
 $("#footer-word").innerHTML=[..."GamMenkeu"].map((c,i)=>

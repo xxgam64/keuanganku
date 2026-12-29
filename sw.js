@@ -2,7 +2,7 @@
    Network-first untuk semua GET same-origin, jadi saat online selalu
    versi terbaru yang tampil. Cache hanya cadangan saat offline.
    Cross-origin (Firebase, fonts, CDN OCR) tidak pernah disentuh. */
-const CACHE = "gammenkeu-pwa-v2";
+const CACHE = "gammenkeu-pwa-v3";
 const SHELL = [
   "./",
   "./index.html",
